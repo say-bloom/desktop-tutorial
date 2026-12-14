@@ -36,7 +36,7 @@
   .panel { background: #3d405b; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
   #left { width: 170px; flex-shrink: 0; overflow-y: auto; }
   #center { flex: 1; min-width: 0; }
-  #right { width: 190px; flex-shrink: 0; align-items: center; }
+  #right { width: 290px; flex-shrink: 0; align-items: center; }
 
   .label { font-size: 14px; font-weight: 700; opacity: .75; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
   .partBtn { font-size: 19px; font-weight: 800; padding: 12px 8px; border-radius: 14px; background: #5c6185;
@@ -61,21 +61,38 @@
   .swatch { aspect-ratio: 1 / 1; min-height: 46px; border-radius: 12px; border: 4px solid rgba(0,0,0,.35); }
   .swatch.on { border: 5px solid #fff; transform: scale(1.08); box-shadow: 0 0 0 3px #ff006e; }
 
-  /* ---------- Preview ---------- */
-  .previewBox { background: #8ecae6; border-radius: 14px; padding: 8px 18px; display: flex; flex-direction: column; align-items: center; }
-  .previewBox canvas { width: 80px; height: 160px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-  .previewBox span { color: #023047; font-weight: 800; font-size: 15px; margin-top: 4px; }
-  #previews { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  /* ---------- 3D Preview ---------- */
+  #stage { position: relative; width: 100%; flex: 1; min-height: 0; border-radius: 16px; overflow: hidden;
+           background: linear-gradient(#8ecae6 0%, #bde0fe 62%, #7cb342 62%, #558b2f 100%);
+           perspective: 900px; touch-action: none; cursor: grab; }
+  #scene { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  #scene.ease { transition: transform .5s ease-out; }
+  .cuboid { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  .face { position: absolute; display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+          backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face.sel { outline: 2px solid #ffbe0b; outline-offset: -1px; }
+  #r3ctrl { display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; }
+  .viewRow { display: flex; gap: 6px; width: 100%; }
+  .viewBtn { flex: 1; font-size: 16px; font-weight: 800; padding: 12px 4px; border-radius: 12px; background: #5c6185; box-shadow: 0 4px 0 #2e3150; }
+  .viewBtn:active { transform: translateY(3px); }
+  #spinBtn.on { background: #2ecc40; box-shadow: 0 4px 0 #1b8a28; }
+  .hint { font-size: 13px; opacity: .8; text-align: center; }
+  .previewBox { background: #8ecae6; border-radius: 12px; padding: 6px 12px; display: flex; flex-direction: column; align-items: center; }
+  .previewBox canvas { width: 40px; height: 80px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .previewBox span { color: #023047; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  #previews { display: flex; flex-direction: row; gap: 10px; justify-content: center; }
 
-  /* Portrait iPad: stack previews beside parts */
+  /* Portrait iPad: parts on top, 3D preview at bottom */
   @media (max-aspect-ratio: 1/1) {
     #main { flex-direction: column; }
-    #left, #right { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; }
+    #left { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; }
     #left .partBtn { flex: 1 1 30%; text-align: center; }
     #left .label { display: none; }
     .sideRow { flex: 1 1 100%; }
-    #previews { flex-direction: row; }
-    .previewBox canvas { width: 64px; height: 128px; }
+    #right { width: auto; height: 300px; flex-direction: row; }
+    #right > .label { display: none; }
+    #stage { height: 100%; }
+    #r3ctrl { width: 220px; flex-shrink: 0; justify-content: center; }
   }
 
   /* ---------- Save modal ---------- */
@@ -135,10 +152,19 @@
   </div>
 
   <div class="panel" id="right">
-    <div class="label">Preview</div>
+    <div class="label">3D Preview</div>
+    <div id="stage"><div id="scene"></div></div>
+    <div id="r3ctrl">
+    <div class="hint">Drag to spin · Tap a part to paint it</div>
+    <div class="viewRow">
+      <button class="viewBtn" data-view="front">Front</button>
+      <button class="viewBtn" data-view="back">Back</button>
+      <button class="viewBtn on" id="spinBtn">🔄 Spin</button>
+    </div>
     <div id="previews">
       <div class="previewBox"><canvas id="pvFront" width="16" height="32"></canvas><span>Front</span></div>
       <div class="previewBox"><canvas id="pvBack" width="16" height="32"></canvas><span>Back</span></div>
+    </div>
     </div>
   </div>
 </div>
@@ -418,6 +444,7 @@
     skinCtx.putImageData(skin, 0, 0);
     drawEditor();
     drawPreview();
+    draw3D();
     if (persist) {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(function () {
@@ -514,10 +541,10 @@
   }
 
   document.querySelectorAll('.partBtn').forEach(function (b) {
-    b.addEventListener('click', function () { state.part = b.dataset.part; setOn('.partBtn', b); updateTitle(); layoutEditor(); });
+    b.addEventListener('click', function () { selectPart(b.dataset.part, null); });
   });
   document.querySelectorAll('.sideBtn').forEach(function (b) {
-    b.addEventListener('click', function () { state.side = b.dataset.side; setOn('.sideBtn', b); updateTitle(); layoutEditor(); });
+    b.addEventListener('click', function () { selectPart(null, b.dataset.side); });
   });
   document.querySelectorAll('.toolBtn').forEach(function (b) {
     b.addEventListener('click', function () { state.tool = b.dataset.tool; setOn('.toolBtn', b); });
@@ -548,7 +575,135 @@
   document.getElementById('closeBtn').addEventListener('click', function () { modal.classList.remove('show'); });
   modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('show'); });
 
+
+  function selectPart(part, side) {
+    if (part) state.part = part;
+    if (side) state.side = side;
+    document.querySelectorAll('.partBtn').forEach(function (b) { b.classList.toggle('on', b.dataset.part === state.part); });
+    document.querySelectorAll('.sideBtn').forEach(function (b) { b.classList.toggle('on', b.dataset.side === state.side); });
+    updateTitle();
+    layoutEditor();
+    markSel3D();
+  }
+
+  /* ================= 3D preview (pure CSS 3D, no libraries) ================= */
+  var stage = document.getElementById('stage');
+  var scene = document.getElementById('scene');
+  // centre of each part in skin pixels (x: viewer's right is +, y: from top of head)
+  var LAYOUT = { head: [0, 4], body: [0, 14], rarm: [-6, 14], larm: [6, 14], rleg: [-2, 26], lleg: [2, 26] };
+  var FACE_ROT = { front: '', back: 'rotateY(180deg) ', right: 'rotateY(-90deg) ', left: 'rotateY(90deg) ',
+                   top: 'rotateX(90deg) ', bottom: 'rotateX(-90deg) ' };
+  var faces3D = [];
+  var rotX = -12, rotY = -30, spinning = true, lastStageW = 0, lastStageH = 0;
+
+  function build3D() {
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (!sw || !sh) return;
+    lastStageW = sw; lastStageH = sh;
+    var U = Math.max(3, Math.min(sw / 22, sh / 38));
+    scene.innerHTML = '';
+    faces3D = [];
+    Object.keys(PARTS).forEach(function (part) {
+      var p = PARTS[part], pos = LAYOUT[part];
+      var cub = document.createElement('div');
+      cub.className = 'cuboid';
+      cub.style.transform = 'translate3d(' + (pos[0] * U) + 'px,' + ((pos[1] - 16) * U) + 'px,0)';
+      FACES.forEach(function (f) {
+        var r = faceRect(part, f);
+        var c = document.createElement('canvas');
+        c.width = r.w; c.height = r.h;
+        c.className = 'face';
+        c.dataset.part = part; c.dataset.face = f;
+        c.style.width = (r.w * U) + 'px'; c.style.height = (r.h * U) + 'px';
+        c.style.left = (-r.w * U / 2) + 'px'; c.style.top = (-r.h * U / 2) + 'px';
+        var tz = (f === 'front' || f === 'back') ? p.d / 2 : (f === 'left' || f === 'right') ? p.w / 2 : p.h / 2;
+        c.style.transform = FACE_ROT[f] + 'translateZ(' + (tz * U) + 'px)';
+        cub.appendChild(c);
+        faces3D.push({ ctx: c.getContext('2d'), r: r, el: c, part: part });
+      });
+      scene.appendChild(cub);
+    });
+    draw3D();
+    markSel3D();
+    applyRot();
+  }
+  function draw3D() {
+    faces3D.forEach(function (fc) {
+      fc.ctx.clearRect(0, 0, fc.r.w, fc.r.h);
+      fc.ctx.drawImage(skinCanvas, fc.r.x, fc.r.y, fc.r.w, fc.r.h, 0, 0, fc.r.w, fc.r.h);
+    });
+  }
+  function markSel3D() {
+    faces3D.forEach(function (fc) { fc.el.classList.toggle('sel', fc.part === state.part); });
+  }
+  function applyRot() {
+    scene.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+  }
+
+  var spinBtn = document.getElementById('spinBtn');
+  var lastT = 0;
+  function spinLoop(t) {
+    if (!spinning) return;
+    if (lastT && !drag) { rotY += Math.min(50, t - lastT) * 0.03; applyRot(); }
+    lastT = t;
+    requestAnimationFrame(spinLoop);
+  }
+  function setSpin(on) {
+    spinning = on;
+    spinBtn.classList.toggle('on', on);
+    if (on) { lastT = 0; requestAnimationFrame(spinLoop); }
+  }
+  spinBtn.addEventListener('click', function () { setSpin(!spinning); });
+  document.querySelectorAll('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setSpin(false);
+      var target = b.dataset.view === 'front' ? -20 : 160;
+      rotY = target + Math.round((rotY - target) / 360) * 360;   // shortest turn
+      rotX = -12;
+      scene.classList.add('ease');
+      applyRot();
+      setTimeout(function () { scene.classList.remove('ease'); }, 520);
+    });
+  });
+
+  var drag = null;
+  stage.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, rx: rotX, ry: rotY, moved: false, target: e.target };
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 8) { drag.moved = true; setSpin(false); }
+    if (drag.moved) {
+      rotY = drag.ry + dx * 0.7;
+      rotX = Math.max(-70, Math.min(70, drag.rx - dy * 0.5));
+      applyRot();
+    }
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (!d.moved && d.target && d.target.dataset && d.target.dataset.part) {
+      var f = d.target.dataset.face;
+      selectPart(d.target.dataset.part, (f === 'front' || f === 'back') ? f : null);
+    }
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  ['touchstart', 'touchmove'].forEach(function (t) {
+    stage.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  function resize3D() {
+    if (stage.clientWidth !== lastStageW || stage.clientHeight !== lastStageH) build3D();
+  }
+  setSpin(true);
+
   /* ================= Start ================= */
+  window.addEventListener('resize', resize3D);
+  if (window.ResizeObserver) new ResizeObserver(resize3D).observe(stage);
   window.addEventListener('resize', layoutEditor);
   window.addEventListener('orientationchange', function () { setTimeout(layoutEditor, 250); });
   if (window.ResizeObserver) new ResizeObserver(layoutEditor).observe(editorWrap);
@@ -572,6 +727,7 @@
       layoutEditor();
     }
   }
+  build3D();
   start();
 })();
 </script>
