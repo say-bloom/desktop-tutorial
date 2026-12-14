@@ -1,0 +1,105 @@
+// tests/check.cjs — automated checks. Run:  bash tests/run.sh   (or: node tests/check.cjs <url>)
+// Fails (exit code 1) if anything that would hurt the child or break the skin goes wrong.
+const { chromium, devices } = require('playwright');
+
+const BASE = process.argv[2] || 'http://127.0.0.1:8123/beta/';
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if (!cond) failures++; };
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const dev of ['iPad Pro 11 landscape', 'iPad Pro 11']) {
+    console.log(`\n== ${dev} ==`);
+    const page = await browser.newPage({ ...devices[dev] });
+    const errors = [], external = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('request', r => { const u = new URL(r.url()); if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !u.protocol.startsWith('data')) external.push(r.url()); });
+
+    // Simulate data saved by the very first version (format 0) to test migration.
+    await page.goto(BASE + 'index.html');
+    await page.evaluate(() => {
+      localStorage.clear();
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.fillStyle = '#ff0000'; x.fillRect(0, 0, 64, 64);
+      localStorage.setItem('pixelSkinMaker.skin', c.toDataURL());
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.__psm && window.__psm.ready);
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => __psm.gallery.skins.length === 1 && __psm.skin.getPx(8, 8)[0] === 255), 'old (v0) drawing is migrated into the gallery');
+
+    // Every template must give a valid skin: 64x64, no holes in the base layer.
+    for (const id of ['steve', 'ninja', 'knight', 'blank']) {
+      const r = await page.evaluate(id => { __psm.newFromTemplate(id); return { holes: __psm.skin.countHoles(), w: __psm.skin.canvas.width, h: __psm.skin.canvas.height }; }, id);
+      ok(r.holes === 0 && r.w === 64 && r.h === 64, `template ${id}: 64x64, no holes`);
+    }
+    ok(await page.evaluate(() => __psm.gallery.skins.length === 5), 'templates create NEW skins (old one kept)');
+
+    // Paint directly on the 3D character by tapping its body front.
+    await page.evaluate(() => { __psm.newFromTemplate('blank'); __psm.setColor('#E63946'); __psm.setTool('paint'); });
+    await page.waitForTimeout(600);
+    let pt = await page.evaluate(() => __psm.viewer.screenPointOf('body', 'front'));
+    await page.mouse.click(pt.x, pt.y);
+    const painted = await page.evaluate(() => { let n = 0; const d = __psm.skin.data; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xE6 && d[i + 1] === 0x39) n++; return n; });
+    ok(painted === 1, 'tap on 3D body paints exactly one pixel');
+
+    // Drag across the body paints a line.
+    await page.mouse.move(pt.x - 30, pt.y); await page.mouse.down();
+    await page.mouse.move(pt.x + 30, pt.y + 10, { steps: 12 }); await page.mouse.up();
+    const after = await page.evaluate(() => { let n = 0; const d = __psm.skin.data; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xE6 && d[i + 1] === 0x39) n++; return n; });
+    ok(after > 3, `drag paints a line (${after} px)`);
+
+    // Undo / redo
+    await page.click('#undoBtn');
+    ok(await page.evaluate(() => { let n = 0; const d = __psm.skin.data; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xE6 && d[i + 1] === 0x39) n++; return n; }) === 1, 'Undo removes the last stroke');
+    await page.click('#redoBtn');
+    ok(await page.evaluate(() => { let n = 0; const d = __psm.skin.data; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xE6 && d[i + 1] === 0x39) n++; return n; }) === after, 'Redo brings it back');
+
+    // Drag on the empty sky turns the character, and paints nothing.
+    const yaw0 = await page.evaluate(() => __psm.viewer.cam.yaw);
+    const box = await page.locator('#view3d').boundingBox();
+    await page.mouse.move(box.x + 40, box.y + 40); await page.mouse.down();
+    await page.mouse.move(box.x + 240, box.y + 60, { steps: 8 }); await page.mouse.up();
+    ok(await page.evaluate(y => Math.abs(__psm.viewer.cam.yaw - y) > 20, yaw0), 'drag on sky turns the character');
+
+    // Turn to the back and paint it.
+    await page.evaluate(() => { __psm.viewer.cam.yaw = __psm.viewer.goal.yaw = 180; __psm.setColor('#2F5BEA'); });
+    await page.waitForTimeout(200);
+    pt = await page.evaluate(() => __psm.viewer.screenPointOf('body', 'back'));
+    await page.mouse.click(pt.x, pt.y);
+    ok(await page.evaluate(() => { const r = [32, 20, 8, 12]; for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) { const c = __psm.skin.getPx(x, y); if (c[2] === 0xEA && c[0] === 0x2F) return true; } return false; }), 'painting the 3D back writes into the official body-back area');
+
+    // Fill tool fills one face only.
+    await page.evaluate(() => { __psm.viewer.cam.yaw = __psm.viewer.goal.yaw = 0; __psm.setTool('fill'); __psm.setColor('#7CE03C'); });
+    await page.waitForTimeout(200);
+    pt = await page.evaluate(() => __psm.viewer.screenPointOf('head', 'front'));
+    await page.mouse.click(pt.x, pt.y);
+    ok(await page.evaluate(() => { let n = 0; for (let y = 8; y < 16; y++) for (let x = 8; x < 16; x++) if (__psm.skin.getPx(x, y)[1] === 0xE0) n++; return n === 64 && __psm.skin.getPx(0, 8)[1] !== 0xE0; }), 'Fill paints the whole head front and nothing else');
+
+    // Autosave reaches localStorage.
+    await page.evaluate(() => __psm.saveNow());
+    ok(await page.evaluate(() => JSON.parse(localStorage.getItem('psm.beta.gallery') || localStorage.getItem('psm.gallery')).formatVersion === 1), 'gallery saved with formatVersion');
+
+    // Save modal produces a 64x64 PNG with no holes.
+    await page.click('#saveBtn');
+    await page.waitForTimeout(300);
+    const png = await page.evaluate(async () => {
+      const img = document.getElementById('skinImg'); await img.decode();
+      return { w: img.naturalWidth, h: img.naturalHeight, visible: !document.getElementById('saveModal').hidden };
+    });
+    ok(png.w === 64 && png.h === 64 && png.visible, 'Save shows a 64x64 PNG');
+    await page.screenshot({ path: `tests/out-${dev.replace(/ /g, '_')}-save.png` });
+    await page.click('#saveClose');
+    await page.evaluate(() => { __psm.newFromTemplate('knight'); __psm.viewer.setView('all'); });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `tests/out-${dev.replace(/ /g, '_')}.png` });
+
+    ok(errors.length === 0, 'no JavaScript errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+    ok(external.length === 0, 'no requests to other websites' + (external.length ? ': ' + external.join(', ') : ''));
+    await page.close();
+  }
+  await browser.close();
+  console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

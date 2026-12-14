@@ -1,0 +1,136 @@
+/* app.css — Skin Maker. Big touch targets (64px+), few words, bright colours. */
+
+:root {
+  --bg: #2b2d42;
+  --panel: #3d405b;
+  --btn: #5c6185;
+  --btn-edge: #2e3150;
+  --on: #ffbe0b;
+  --on-edge: #b38300;
+  --save: #2ecc40;
+  --save-edge: #1b8a28;
+  --ink: #ffffff;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; min-width: 0; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+  background: var(--bg); color: var(--ink);
+  font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+body {
+  position: fixed; inset: 0; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+[hidden] { display: none !important; }
+button, label.btn { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+/* ---------- Buttons ---------- */
+.btn, .tool, .zoom {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--btn); box-shadow: 0 5px 0 var(--btn-edge); border-radius: 18px;
+  min-height: 68px; min-width: 68px; padding: 6px 14px;
+  font-weight: 800; font-size: 16px; line-height: 1.1;
+  transition: transform .06s;
+}
+.btn:active, .tool:active, .zoom:active, .turn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--btn-edge); }
+.ico { font-size: 32px; line-height: 1; }
+.btn:disabled { opacity: .35; }
+.btn.save { background: var(--save); box-shadow: 0 5px 0 var(--save-edge); }
+.btn.undo { background: #f4a261; box-shadow: 0 5px 0 #b86b2b; }
+.btn.redo { background: #e9c46a; box-shadow: 0 5px 0 #a8862a; color: #3a2a00; }
+.tool.on, .zoom.on { background: var(--on); box-shadow: 0 5px 0 var(--on-edge); color: #222; }
+.btn.small { min-height: 52px; font-size: 16px; flex-direction: row; gap: 8px; }
+.btn.round { border-radius: 50%; min-width: 64px; font-size: 26px; }
+
+/* ---------- Top bar ---------- */
+#bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px 14px; background: #1d1e2c; }
+#bar .spacer { flex: 1; }
+#betaBadge { background: #ff006e; padding: 6px 12px; border-radius: 10px; font-weight: 900; letter-spacing: 1px; }
+#saveBtn { min-width: 120px; }
+
+/* ---------- Editor layout ---------- */
+#main {
+  flex: 1; min-height: 0; padding: 12px; gap: 12px;
+  display: grid; grid-template-columns: 104px minmax(0, 1fr) 150px; grid-template-areas: "tools stage colors";
+}
+#tools { grid-area: tools; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-bottom: 6px; }
+#tools .sep { height: 2px; background: rgba(255,255,255,.15); margin: 2px 6px; flex-shrink: 0; }
+#tools .tool, #tools .zoom { flex-shrink: 0; }
+#stage {
+  grid-area: stage; position: relative; border-radius: 24px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 85%, #d9f2d0 0 22%, transparent 23%), linear-gradient(#7ec8f2, #c8ebff 70%, #e8f7ff);
+}
+#view3d { position: absolute; inset: 0; }
+#view3d canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.no3d { color: #023047; font-size: 22px; text-align: center; margin-top: 40%; }
+.turn {
+  position: absolute; bottom: 16px; width: 84px; height: 84px; border-radius: 50%;
+  background: rgba(255,255,255,.88); color: #2b2d42; font-size: 46px; font-weight: 900; line-height: 1;
+  box-shadow: 0 5px 0 rgba(0,0,0,.25);
+}
+#turnL { left: 16px; }
+#turnR { right: 16px; }
+
+#colors { grid-area: colors; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+#currentColor { height: 64px; border-radius: 18px; border: 5px solid #fff; box-shadow: 0 0 0 3px #1d1e2c; flex-shrink: 0; }
+#palette { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; align-content: start; }
+.swatch { aspect-ratio: 1 / 1; min-height: 52px; max-height: 70px; width: 100%; border-radius: 14px; border: 4px solid rgba(0,0,0,.3); }
+.swatch.on { border: 5px solid #fff; box-shadow: 0 0 0 3px #ff006e; transform: scale(1.06); }
+
+/* Portrait iPad: 3D on top, tools and colours in rows underneath */
+@media (max-aspect-ratio: 1/1) {
+  #main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "stage" "tools" "colors"; }
+  #tools { flex-direction: row; overflow: visible; justify-content: center; flex-wrap: wrap; }
+  #tools .sep { width: 2px; height: auto; margin: 6px 2px; }
+  #colors { flex-direction: row; align-items: center; }
+  #currentColor { width: 64px; }
+  #palette { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .swatch { min-height: 44px; }
+}
+
+/* ---------- Full screens & modals ---------- */
+.screen { position: fixed; inset: 0; z-index: 10; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch;
+          padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px); touch-action: pan-y; }
+.screenHead { display: flex; align-items: center; justify-content: space-between; }
+.screen h1 { font-size: 40px; margin: 0; }
+.screen h2 { font-size: 26px; margin: 22px 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.cardBtn { position: relative; background: var(--panel); border-radius: 20px; padding: 12px 10px 10px; box-shadow: 0 5px 0 var(--btn-edge);
+           display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 800; font-size: 18px; }
+.cardBtn:active { transform: translateY(4px); }
+.cardBtn.current { outline: 5px solid var(--on); }
+.cardBtn canvas { width: 64px; height: 128px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.cardBtn .plus { position: absolute; top: 8px; right: 10px; font-size: 26px; }
+.cardBtn .del { position: absolute; top: -8px; right: -8px; width: 48px; height: 48px; border-radius: 50%; background: #e63946;
+                display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 3px 0 #8d1d27; }
+.muted { opacity: .75; font-size: 15px; }
+.grownRow { margin-top: 36px; display: flex; justify-content: center; }
+#grownBtn { position: relative; overflow: hidden; background: #44475f; }
+#grownBtn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,190,11,.5); }
+#grownBtn .txt { position: relative; }
+
+.modal { position: fixed; inset: 0; z-index: 20; background: rgba(10,10,25,.85); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal .card { background: #fff; color: #222; border-radius: 26px; padding: 22px; width: min(560px, 100%); max-height: 100%; overflow-y: auto;
+               display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; touch-action: pan-y; }
+.modal h2 { margin: 0; font-size: 30px; }
+.modal .btn { color: #fff; }
+.modal .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.fileBtn input { display: none; }
+.tips { text-align: left; font-size: 15px; line-height: 1.45; padding-left: 20px; margin: 0; }
+.tips li { margin-bottom: 8px; }
+.flatPair { display: flex; gap: 24px; justify-content: center; background: #bde0fe; border-radius: 18px; padding: 14px 28px; }
+.flatPair canvas { width: 80px; height: 160px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.bigSave { font-size: 26px; min-height: 84px; padding: 10px 30px; flex-direction: row; gap: 10px; }
+.hint { font-size: 19px; font-weight: 700; color: #1b4332; background: #d8f3dc; padding: 10px 14px; border-radius: 14px; margin: 0 0 10px; }
+#skinImg { width: 256px; height: 256px; image-rendering: pixelated; image-rendering: crisp-edges; border: 4px dashed var(--save); border-radius: 8px;
+           background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+           -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 30px); transform: translateX(-50%); z-index: 30;
+         background: #1d1e2c; color: #fff; font-weight: 800; font-size: 20px; padding: 14px 24px; border-radius: 18px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.fileBtn { font-weight: 800; }
