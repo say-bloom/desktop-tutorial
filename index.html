@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pixel Skin Maker</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif;
+    background: #2b2d42; color: #fff;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  body { position: fixed; inset: 0; display: flex; flex-direction: column;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button { font-family: inherit; cursor: pointer; border: none; color: #fff; }
+
+  /* ---------- Top bar ---------- */
+  #topbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #1d1e2c; flex-wrap: wrap; }
+  #title { font-size: 22px; font-weight: 800; margin-right: auto; letter-spacing: .5px; }
+  .tbtn { font-size: 18px; font-weight: 700; padding: 12px 16px; border-radius: 14px; background: #4a4e69;
+          box-shadow: 0 4px 0 #22233a; min-height: 52px; }
+  .tbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #22233a; }
+  #undoBtn { background: #f4a261; box-shadow: 0 4px 0 #b86b2b; }
+  #saveBtn { background: #2ecc40; box-shadow: 0 5px 0 #1b8a28; font-size: 22px; padding: 14px 24px; }
+
+  /* ---------- Main layout ---------- */
+  #main { flex: 1; display: flex; gap: 12px; padding: 12px; min-height: 0; }
+  .panel { background: #3d405b; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  #left { width: 170px; flex-shrink: 0; overflow-y: auto; }
+  #center { flex: 1; min-width: 0; }
+  #right { width: 190px; flex-shrink: 0; align-items: center; }
+
+  .label { font-size: 14px; font-weight: 700; opacity: .75; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+  .partBtn { font-size: 19px; font-weight: 800; padding: 12px 8px; border-radius: 14px; background: #5c6185;
+             box-shadow: 0 4px 0 #2e3150; min-height: 54px; text-align: left; }
+  .partBtn.on { background: #ffbe0b; color: #222; box-shadow: 0 4px 0 #b38300; }
+  .sideRow { display: flex; gap: 8px; }
+  .sideBtn { flex: 1; font-size: 18px; font-weight: 800; padding: 14px 4px; border-radius: 14px; background: #5c6185;
+             box-shadow: 0 4px 0 #2e3150; }
+  .sideBtn.on { background: #3a86ff; box-shadow: 0 4px 0 #1d4fb0; }
+  .partBtn:active, .sideBtn:active, .toolBtn:active { transform: translateY(3px); }
+
+  /* ---------- Editor ---------- */
+  #editorHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #editorTitle { font-size: 22px; font-weight: 800; }
+  .toolBtn { font-size: 17px; font-weight: 800; padding: 10px 14px; border-radius: 12px; background: #5c6185; box-shadow: 0 4px 0 #2e3150; }
+  .toolBtn.on { background: #ff006e; box-shadow: 0 4px 0 #a10046; }
+  #editorWrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #editor { touch-action: none; background: #222; border-radius: 6px; box-shadow: 0 0 0 4px #1d1e2c; display: block; }
+
+  /* ---------- Palette ---------- */
+  #palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+  .swatch { aspect-ratio: 1 / 1; min-height: 46px; border-radius: 12px; border: 4px solid rgba(0,0,0,.35); }
+  .swatch.on { border: 5px solid #fff; transform: scale(1.08); box-shadow: 0 0 0 3px #ff006e; }
+
+  /* ---------- Preview ---------- */
+  .previewBox { background: #8ecae6; border-radius: 14px; padding: 8px 18px; display: flex; flex-direction: column; align-items: center; }
+  .previewBox canvas { width: 80px; height: 160px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .previewBox span { color: #023047; font-weight: 800; font-size: 15px; margin-top: 4px; }
+  #previews { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+  /* Portrait iPad: stack previews beside parts */
+  @media (max-aspect-ratio: 1/1) {
+    #main { flex-direction: column; }
+    #left, #right { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; }
+    #left .partBtn { flex: 1 1 30%; text-align: center; }
+    #left .label { display: none; }
+    .sideRow { flex: 1 1 100%; }
+    #previews { flex-direction: row; }
+    .previewBox canvas { width: 64px; height: 128px; }
+  }
+
+  /* ---------- Save modal ---------- */
+  #modal { position: fixed; inset: 0; background: rgba(10,10,25,.85); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #modal.show { display: flex; }
+  #modalCard { background: #fff; color: #222; border-radius: 24px; padding: 22px; max-width: 92vw; max-height: 92vh; overflow: auto;
+               text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  #modalCard h2 { margin: 0; font-size: 26px; }
+  #modalHint { font-size: 20px; font-weight: 700; color: #1b4332; background: #d8f3dc; padding: 12px 16px; border-radius: 14px; max-width: 480px; }
+  #skinImg { width: 320px; height: 320px; image-rendering: pixelated; image-rendering: crisp-edges;
+             background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 20px 20px;
+             border: 4px dashed #2ecc40; border-radius: 8px;
+             -webkit-touch-callout: default !important; -webkit-user-select: auto; user-select: auto; }
+  #modalSmall { font-size: 14px; color: #555; max-width: 460px; }
+  #modalBtns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  #closeBtn { background: #3a86ff; box-shadow: 0 4px 0 #1d4fb0; }
+  #dlLink { font-size: 16px; font-weight: 700; color: #3a86ff; padding: 14px 10px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="title">🎨 Pixel Skin Maker</div>
+  <button class="tbtn" data-tpl="steve">🙂 Steve</button>
+  <button class="tbtn" data-tpl="ninja">🥷 Ninja</button>
+  <button class="tbtn" data-tpl="knight">🛡️ Knight</button>
+  <button class="tbtn" data-tpl="blank">⬜ Blank</button>
+  <button class="tbtn" id="undoBtn">↩️ Undo</button>
+  <button class="tbtn" id="saveBtn">💾 Save Skin</button>
+</div>
+
+<div id="main">
+  <div class="panel" id="left">
+    <div class="label">Pick a Part</div>
+    <button class="partBtn on" data-part="head">🙂 Head</button>
+    <button class="partBtn" data-part="body">👕 Body</button>
+    <button class="partBtn" data-part="larm">💪 Left Arm</button>
+    <button class="partBtn" data-part="rarm">💪 Right Arm</button>
+    <button class="partBtn" data-part="lleg">🦵 Left Leg</button>
+    <button class="partBtn" data-part="rleg">🦵 Right Leg</button>
+    <div class="label">Side</div>
+    <div class="sideRow">
+      <button class="sideBtn on" data-side="front">Front</button>
+      <button class="sideBtn" data-side="back">Back</button>
+    </div>
+  </div>
+
+  <div class="panel" id="center">
+    <div id="editorHead">
+      <div id="editorTitle">Head · Front</div>
+      <div style="display:flex; gap:8px;">
+        <button class="toolBtn on" data-tool="pen">✏️ Pen</button>
+        <button class="toolBtn" data-tool="fill">🪣 Fill</button>
+      </div>
+    </div>
+    <div id="editorWrap"><canvas id="editor"></canvas></div>
+    <div id="palette"></div>
+  </div>
+
+  <div class="panel" id="right">
+    <div class="label">Preview</div>
+    <div id="previews">
+      <div class="previewBox"><canvas id="pvFront" width="16" height="32"></canvas><span>Front</span></div>
+      <div class="previewBox"><canvas id="pvBack" width="16" height="32"></canvas><span>Back</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal">
+  <div id="modalCard">
+    <h2>🎉 Your Skin is Ready!</h2>
+    <div id="modalHint">Press and hold the image below, then tap 'Save Image' (or 'Add to Photos').</div>
+    <img id="skinImg" alt="Your Minecraft skin">
+    <div id="modalSmall">The saved picture is a real 64×64 Minecraft skin file (PNG). It only looks big here so it is easy to press.</div>
+    <div id="modalBtns">
+      <a id="dlLink" download="my-skin.png">Download file instead</a>
+      <button class="tbtn" id="closeBtn">✖ Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Skin data (64x64 RGBA, the real PNG) ================= */
+  var SIZE = 64;
+  var skinCanvas = document.createElement('canvas');
+  skinCanvas.width = SIZE; skinCanvas.height = SIZE;
+  var skinCtx = skinCanvas.getContext('2d');
+  var skin = skinCtx.createImageData(SIZE, SIZE); // all transparent
+
+  /* Official Minecraft 64x64 base-layer UV origins.
+     w = width, h = height, d = depth of the cuboid. */
+  var PARTS = {
+    head: { name: 'Head',      w: 8, h: 8,  d: 8, front: [8, 8],  back: [24, 8],  top: [8, 0],   bottom: [16, 0],  right: [0, 8],   left: [16, 8]  },
+    body: { name: 'Body',      w: 8, h: 12, d: 4, front: [20, 20], back: [32, 20], top: [20, 16], bottom: [28, 16], right: [16, 20], left: [28, 20] },
+    rarm: { name: 'Right Arm', w: 4, h: 12, d: 4, front: [44, 20], back: [52, 20], top: [44, 16], bottom: [48, 16], right: [40, 20], left: [48, 20] },
+    larm: { name: 'Left Arm',  w: 4, h: 12, d: 4, front: [36, 52], back: [44, 52], top: [36, 48], bottom: [40, 48], right: [32, 52], left: [40, 52] },
+    rleg: { name: 'Right Leg', w: 4, h: 12, d: 4, front: [4, 20],  back: [12, 20], top: [4, 16],  bottom: [8, 16],  right: [0, 20],  left: [8, 20]  },
+    lleg: { name: 'Left Leg',  w: 4, h: 12, d: 4, front: [20, 52], back: [28, 52], top: [20, 48], bottom: [24, 48], right: [16, 52], left: [24, 52] }
+  };
+  var FACES = ['front', 'back', 'top', 'bottom', 'right', 'left'];
+  var SIDE_FACES = ['front', 'back', 'right', 'left'];
+
+  function faceRect(part, f) {
+    var p = PARTS[part], o = p[f], w, h;
+    if (f === 'front' || f === 'back') { w = p.w; h = p.h; }
+    else if (f === 'top' || f === 'bottom') { w = p.w; h = p.d; }
+    else { w = p.d; h = p.h; }
+    return { x: o[0], y: o[1], w: w, h: h };
+  }
+
+  function hexToRgba(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+  }
+  function setPx(x, y, rgba) {
+    if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return;
+    var i = (y * SIZE + x) * 4, d = skin.data;
+    d[i] = rgba[0]; d[i + 1] = rgba[1]; d[i + 2] = rgba[2]; d[i + 3] = rgba[3];
+  }
+  function getPx(x, y) {
+    var i = (y * SIZE + x) * 4, d = skin.data;
+    return [d[i], d[i + 1], d[i + 2], d[i + 3]];
+  }
+
+  /* ================= Template helpers ================= */
+  // rect inside a face, face-local coordinates (clipped to face)
+  function rect(part, f, x, y, w, h, hex) {
+    var r = faceRect(part, f), c = hexToRgba(hex);
+    for (var yy = y; yy < y + h; yy++)
+      for (var xx = x; xx < x + w; xx++)
+        if (xx >= 0 && yy >= 0 && xx < r.w && yy < r.h) setPx(r.x + xx, r.y + yy, c);
+  }
+  function px(part, f, x, y, hex) { rect(part, f, x, y, 1, 1, hex); }
+  function fillFace(part, f, hex) { var r = faceRect(part, f); rect(part, f, 0, 0, r.w, r.h, hex); }
+  function fillPart(part, hex) { FACES.forEach(function (f) { fillFace(part, f, hex); }); }
+  // horizontal band (rows y0..y1) wrapping around all 4 side faces
+  function band(part, y0, y1, hex) {
+    SIDE_FACES.forEach(function (f) { var r = faceRect(part, f); rect(part, f, 0, y0, r.w, y1 - y0 + 1, hex); });
+  }
+  function clearSkin() { skin.data.fill(0); }
+
+  var TEMPLATES = {
+    steve: function () {
+      var SKIN = '#C68E6A', HAIR = '#3B2614', SHIRT = '#00A8A8', PANTS = '#3A3A99', SHOE = '#6E6E6E';
+      fillPart('head', SKIN);
+      fillFace('head', 'top', HAIR);
+      band('head', 0, 1, HAIR);
+      rect('head', 'back', 0, 0, 8, 7, HAIR);
+      rect('head', 'right', 0, 0, 8, 3, HAIR); rect('head', 'right', 5, 3, 3, 2, HAIR);
+      rect('head', 'left', 0, 0, 8, 3, HAIR);  rect('head', 'left', 0, 3, 3, 2, HAIR);
+      px('head', 'front', 0, 2, HAIR); px('head', 'front', 7, 2, HAIR);
+      px('head', 'front', 1, 4, '#FFFFFF'); px('head', 'front', 2, 4, '#4B5BC0');
+      px('head', 'front', 5, 4, '#4B5BC0'); px('head', 'front', 6, 4, '#FFFFFF');
+      rect('head', 'front', 3, 5, 2, 1, '#9A6447');
+      rect('head', 'front', 2, 6, 4, 1, '#5A3420');
+      rect('head', 'front', 1, 7, 6, 1, '#8A5A3C');
+
+      fillPart('body', SHIRT);
+      rect('body', 'front', 2, 0, 4, 2, SKIN); // neck
+      band('body', 11, 11, PANTS);
+      fillFace('body', 'bottom', PANTS);
+
+      ['rarm', 'larm'].forEach(function (a) {
+        fillPart(a, SKIN);
+        band(a, 0, 3, SHIRT);
+        fillFace(a, 'top', SHIRT);
+      });
+      ['rleg', 'lleg'].forEach(function (l) {
+        fillPart(l, PANTS);
+        band(l, 10, 11, SHOE);
+        fillFace(l, 'bottom', SHOE);
+      });
+    },
+
+    ninja: function () {
+      var BLK = '#1E1E26', DK = '#34343F', SKIN = '#E0AC88', RED = '#E63946', STEEL = '#B8C0C8';
+      fillPart('head', BLK);
+      band('head', 1, 1, RED);
+      rect('head', 'front', 1, 3, 6, 2, SKIN);
+      px('head', 'front', 2, 3, '#111111'); px('head', 'front', 5, 3, '#111111');
+      px('head', 'front', 2, 4, '#FFFFFF'); px('head', 'front', 5, 4, '#FFFFFF');
+      rect('head', 'back', 3, 2, 2, 3, RED);
+
+      fillPart('body', BLK);
+      band('body', 7, 8, RED);
+      // diagonal strap on front
+      for (var i = 0; i < 7; i++) px('body', 'front', 7 - i, i, DK);
+      // sword on back
+      for (var j = 0; j < 9; j++) px('body', 'back', 1 + Math.floor(j * 0.7), j, STEEL);
+      px('body', 'back', 0, 0, '#8B5A2B'); px('body', 'back', 1, 0, '#8B5A2B');
+
+      ['rarm', 'larm'].forEach(function (a) {
+        fillPart(a, BLK);
+        band(a, 9, 10, DK);
+        band(a, 11, 11, SKIN);
+        fillFace(a, 'bottom', SKIN);
+      });
+      ['rleg', 'lleg'].forEach(function (l) {
+        fillPart(l, BLK);
+        band(l, 6, 6, DK);
+        band(l, 11, 11, DK);
+        fillFace(l, 'bottom', DK);
+      });
+    },
+
+    knight: function () {
+      var SIL = '#A9B1BA', DARK = '#5E6670', SLIT = '#22262C', BLUE = '#2A4FB8', GOLD = '#F2C230', RED = '#D62828', BROWN = '#6B4423';
+      fillPart('head', SIL);
+      rect('head', 'top', 3, 0, 2, 8, RED);           // plume
+      band('head', 0, 0, DARK);
+      rect('head', 'front', 1, 3, 6, 1, SLIT);        // visor slit
+      rect('head', 'front', 3, 5, 2, 1, SLIT); rect('head', 'front', 3, 6, 2, 1, SLIT);
+      rect('head', 'front', 3, 1, 2, 2, DARK);        // nose guard
+      band('head', 7, 7, DARK);
+
+      fillPart('body', SIL);
+      rect('body', 'front', 1, 0, 6, 12, BLUE);       // tabard
+      rect('body', 'front', 3, 2, 2, 7, GOLD);        // cross
+      rect('body', 'front', 1, 4, 6, 2, GOLD);
+      rect('body', 'back', 1, 0, 6, 12, BLUE);
+      band('body', 10, 10, BROWN);
+      px('body', 'front', 3, 10, GOLD); px('body', 'front', 4, 10, GOLD);
+
+      ['rarm', 'larm'].forEach(function (a) {
+        fillPart(a, SIL);
+        band(a, 0, 1, DARK);
+        fillFace(a, 'top', DARK);
+        band(a, 9, 11, DARK);
+        fillFace(a, 'bottom', DARK);
+      });
+      ['rleg', 'lleg'].forEach(function (l) {
+        fillPart(l, SIL);
+        band(l, 5, 5, DARK);
+        band(l, 10, 11, DARK);
+        fillFace(l, 'bottom', DARK);
+      });
+    },
+
+    blank: function () {
+      Object.keys(PARTS).forEach(function (p) { fillPart(p, '#FFFFFF'); });
+    }
+  };
+
+  function applyTemplate(name) {
+    clearSkin();
+    TEMPLATES[name]();
+  }
+
+  /* ================= State ================= */
+  var PALETTE = ['#FFFFFF', '#9E9E9E', '#4A4A4A', '#111111',
+                 '#E63946', '#FF8C1A', '#FFD60A', '#7CE03C',
+                 '#1E9E3A', '#21C7D9', '#2F5BEA', '#8E44D9',
+                 '#FF6FB5', '#7A4A24', '#C68E6A', '#F6D3B3'];
+  var state = { part: 'head', side: 'front', tool: 'pen', color: PALETTE[4] };
+  var undoStack = [];
+  var MAX_UNDO = 60;
+
+  function pushUndo() {
+    undoStack.push(new Uint8ClampedArray(skin.data));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    skin.data.set(undoStack.pop());
+    commit(true);
+  }
+
+  /* ================= Rendering ================= */
+  var editor = document.getElementById('editor');
+  var ectx = editor.getContext('2d');
+  var editorWrap = document.getElementById('editorWrap');
+  var pvFront = document.getElementById('pvFront').getContext('2d');
+  var pvBack = document.getElementById('pvBack').getContext('2d');
+  var cell = 20, cols = 8, rows = 8;
+
+  function layoutEditor() {
+    var r = faceRect(state.part, state.side);
+    cols = r.w; rows = r.h;
+    var availW = editorWrap.clientWidth - 12, availH = editorWrap.clientHeight - 12;
+    cell = Math.max(8, Math.floor(Math.min(availW / cols, availH / rows, 90)));
+    var dpr = window.devicePixelRatio || 1;
+    editor.style.width = (cols * cell) + 'px';
+    editor.style.height = (rows * cell) + 'px';
+    editor.width = Math.round(cols * cell * dpr);
+    editor.height = Math.round(rows * cell * dpr);
+    ectx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawEditor();
+  }
+
+  function drawEditor() {
+    var r = faceRect(state.part, state.side);
+    ectx.clearRect(0, 0, cols * cell, rows * cell);
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var c = getPx(r.x + x, r.y + y);
+        if (c[3] === 0) {
+          ectx.fillStyle = ((x + y) % 2) ? '#cfcfcf' : '#ffffff';
+        } else {
+          ectx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (c[3] / 255) + ')';
+        }
+        ectx.fillRect(x * cell, y * cell, cell, cell);
+      }
+    }
+    // grid
+    ectx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ectx.lineWidth = 1;
+    ectx.beginPath();
+    for (var gx = 0; gx <= cols; gx++) { ectx.moveTo(gx * cell + 0.5, 0); ectx.lineTo(gx * cell + 0.5, rows * cell); }
+    for (var gy = 0; gy <= rows; gy++) { ectx.moveTo(0, gy * cell + 0.5); ectx.lineTo(cols * cell, gy * cell + 0.5); }
+    ectx.stroke();
+  }
+
+  function blitFace(ctx, part, f, dx, dy) {
+    var r = faceRect(part, f);
+    ctx.drawImage(skinCanvas, r.x, r.y, r.w, r.h, dx, dy, r.w, r.h);
+  }
+  function drawPreview() {
+    pvFront.clearRect(0, 0, 16, 32);
+    pvBack.clearRect(0, 0, 16, 32);
+    pvFront.imageSmoothingEnabled = false; pvBack.imageSmoothingEnabled = false;
+    // Front view: character's right side appears on the viewer's left
+    blitFace(pvFront, 'head', 'front', 4, 0);
+    blitFace(pvFront, 'body', 'front', 4, 8);
+    blitFace(pvFront, 'rarm', 'front', 0, 8);
+    blitFace(pvFront, 'larm', 'front', 12, 8);
+    blitFace(pvFront, 'rleg', 'front', 4, 20);
+    blitFace(pvFront, 'lleg', 'front', 8, 20);
+    // Back view: character's left side appears on the viewer's left
+    blitFace(pvBack, 'head', 'back', 4, 0);
+    blitFace(pvBack, 'body', 'back', 4, 8);
+    blitFace(pvBack, 'larm', 'back', 0, 8);
+    blitFace(pvBack, 'rarm', 'back', 12, 8);
+    blitFace(pvBack, 'lleg', 'back', 4, 20);
+    blitFace(pvBack, 'rleg', 'back', 8, 20);
+  }
+
+  var saveTimer = null;
+  function commit(persist) {
+    skinCtx.putImageData(skin, 0, 0);
+    drawEditor();
+    drawPreview();
+    if (persist) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        try { localStorage.setItem('pixelSkinMaker.skin', skinCanvas.toDataURL('image/png')); } catch (e) { /* ignore */ }
+      }, 300);
+    }
+  }
+
+  /* ================= Painting ================= */
+  function paintCell(x, y) {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return;
+    var r = faceRect(state.part, state.side);
+    setPx(r.x + x, r.y + y, hexToRgba(state.color));
+  }
+  function same(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]; }
+  function floodFill(x, y) {
+    var r = faceRect(state.part, state.side);
+    var target = getPx(r.x + x, r.y + y), repl = hexToRgba(state.color);
+    if (same(target, repl)) return;
+    var stack = [[x, y]];
+    while (stack.length) {
+      var p = stack.pop(), px_ = p[0], py_ = p[1];
+      if (px_ < 0 || py_ < 0 || px_ >= r.w || py_ >= r.h) continue;
+      if (!same(getPx(r.x + px_, r.y + py_), target)) continue;
+      setPx(r.x + px_, r.y + py_, repl);
+      stack.push([px_ + 1, py_], [px_ - 1, py_], [px_, py_ + 1], [px_, py_ - 1]);
+    }
+  }
+  function lineCells(x0, y0, x1, y1) {
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (;;) {
+      paintCell(x0, y0);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+  function cellFromEvent(e) {
+    var b = editor.getBoundingClientRect();
+    return [Math.floor((e.clientX - b.left) / b.width * cols), Math.floor((e.clientY - b.top) / b.height * rows)];
+  }
+
+  var activePointer = null, last = null;
+  editor.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (activePointer !== null) return;          // ignore extra fingers
+    activePointer = e.pointerId;
+    try { editor.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    var c = cellFromEvent(e);
+    pushUndo();
+    if (state.tool === 'fill') {
+      if (c[0] >= 0 && c[1] >= 0 && c[0] < cols && c[1] < rows) floodFill(c[0], c[1]);
+      last = null;
+    } else {
+      paintCell(c[0], c[1]);
+      last = c;
+    }
+    commit(false);
+  });
+  editor.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== activePointer || !last) return;
+    e.preventDefault();
+    var c = cellFromEvent(e);
+    if (c[0] === last[0] && c[1] === last[1]) return;
+    lineCells(last[0], last[1], c[0], c[1]);
+    last = c;
+    commit(false);
+  });
+  function endStroke(e) {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null; last = null;
+    commit(true);
+  }
+  editor.addEventListener('pointerup', endStroke);
+  editor.addEventListener('pointercancel', endStroke);
+  // Extra safety: block iOS scroll / zoom gestures on the drawing surface
+  ['touchstart', 'touchmove', 'gesturestart'].forEach(function (t) {
+    editor.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) {
+    if (!e.target.closest || !e.target.closest('#modalCard, #left')) e.preventDefault();
+  }, { passive: false });
+
+  /* ================= UI wiring ================= */
+  function setOn(selector, el) {
+    document.querySelectorAll(selector).forEach(function (b) { b.classList.toggle('on', b === el); });
+  }
+  function updateTitle() {
+    document.getElementById('editorTitle').textContent =
+      PARTS[state.part].name + ' · ' + (state.side === 'front' ? 'Front' : 'Back');
+  }
+
+  document.querySelectorAll('.partBtn').forEach(function (b) {
+    b.addEventListener('click', function () { state.part = b.dataset.part; setOn('.partBtn', b); updateTitle(); layoutEditor(); });
+  });
+  document.querySelectorAll('.sideBtn').forEach(function (b) {
+    b.addEventListener('click', function () { state.side = b.dataset.side; setOn('.sideBtn', b); updateTitle(); layoutEditor(); });
+  });
+  document.querySelectorAll('.toolBtn').forEach(function (b) {
+    b.addEventListener('click', function () { state.tool = b.dataset.tool; setOn('.toolBtn', b); });
+  });
+  document.querySelectorAll('[data-tpl]').forEach(function (b) {
+    b.addEventListener('click', function () { pushUndo(); applyTemplate(b.dataset.tpl); commit(true); });
+  });
+  document.getElementById('undoBtn').addEventListener('click', undo);
+
+  var pal = document.getElementById('palette');
+  PALETTE.forEach(function (hex) {
+    var s = document.createElement('button');
+    s.className = 'swatch' + (hex === state.color ? ' on' : '');
+    s.style.background = hex;
+    s.setAttribute('aria-label', 'Color ' + hex);
+    s.addEventListener('click', function () { state.color = hex; setOn('.swatch', s); });
+    pal.appendChild(s);
+  });
+
+  /* ================= Save modal ================= */
+  var modal = document.getElementById('modal');
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    skinCtx.putImageData(skin, 0, 0);
+    var url = skinCanvas.toDataURL('image/png');   // exact 64x64 PNG with alpha
+    document.getElementById('skinImg').src = url;
+    document.getElementById('dlLink').href = url;
+    modal.classList.add('show');
+  });
+  document.getElementById('closeBtn').addEventListener('click', function () { modal.classList.remove('show'); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('show'); });
+
+  /* ================= Start ================= */
+  window.addEventListener('resize', layoutEditor);
+  window.addEventListener('orientationchange', function () { setTimeout(layoutEditor, 250); });
+  if (window.ResizeObserver) new ResizeObserver(layoutEditor).observe(editorWrap);
+
+  function start() {
+    var saved = null;
+    try { saved = localStorage.getItem('pixelSkinMaker.skin'); } catch (e) { /* ignore */ }
+    if (saved && saved.indexOf('data:image/png') === 0) {
+      var im = new Image();
+      im.onload = function () {
+        skinCtx.clearRect(0, 0, SIZE, SIZE);
+        skinCtx.drawImage(im, 0, 0);
+        skin = skinCtx.getImageData(0, 0, SIZE, SIZE);
+        commit(false); layoutEditor();
+      };
+      im.onerror = function () { applyTemplate('steve'); commit(false); layoutEditor(); };
+      im.src = saved;
+    } else {
+      applyTemplate('steve');
+      commit(false);
+      layoutEditor();
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>
