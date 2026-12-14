@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Pixel Skin Maker</title>
+<meta name="claude:search" content="A kid-friendly pixel art editor for making 64x64 Minecraft-style player skins on a tablet. Pick a body part and side, paint with big color swatches, start from Steve, Ninja, Knight or Blank templates, and see live front and back previews. Save Skin shows the finished PNG to press and hold into the photo library.">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -91,7 +92,6 @@
   #modalSmall { font-size: 14px; color: #555; max-width: 460px; }
   #modalBtns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
   #closeBtn { background: #3a86ff; box-shadow: 0 4px 0 #1d4fb0; }
-  #dlLink { font-size: 16px; font-weight: 700; color: #3a86ff; padding: 14px 10px; }
 </style>
 </head>
 <body>
@@ -150,7 +150,6 @@
     <img id="skinImg" alt="Your Minecraft skin">
     <div id="modalSmall">The saved picture is a real 64×64 Minecraft skin file (PNG). It only looks big here so it is easy to press.</div>
     <div id="modalBtns">
-      <a id="dlLink" download="my-skin.png">Download file instead</a>
       <button class="tbtn" id="closeBtn">✖ Close</button>
     </div>
   </div>
@@ -544,7 +543,6 @@
     skinCtx.putImageData(skin, 0, 0);
     var url = skinCanvas.toDataURL('image/png');   // exact 64x64 PNG with alpha
     document.getElementById('skinImg').src = url;
-    document.getElementById('dlLink').href = url;
     modal.classList.add('show');
   });
   document.getElementById('closeBtn').addEventListener('click', function () { modal.classList.remove('show'); });
