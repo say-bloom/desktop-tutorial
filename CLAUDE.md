@@ -47,6 +47,7 @@ Minecraft (Bedrock on iPad).
 | `index.html` (repo root) | **Live app** (production) that players use. Do not edit directly. |
 | `beta/` | **Test version.** All changes are made here first. |
 | `beta/index.html` | Page layout (buttons, screens, dialogs) |
+| `beta/parents.html` | Guide for parents (English + 中文). Update it when features change |
 | `beta/css/app.css` | Look and feel; portrait iPad rules at the `max-aspect-ratio` media query |
 | `beta/js/main.js` | Wires everything: tools, colours, gallery, save, grown-ups panel. `APP_VERSION` here |
 | `beta/js/skin.js` | 64x64 skin image + official UV layout (`PARTS`, `faceRect`) |

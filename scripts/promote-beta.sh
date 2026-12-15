@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 bash tests/run.sh beta/
-for item in index.html css js icons manifest.webmanifest sw.js; do
+for item in index.html parents.html css js icons manifest.webmanifest sw.js; do
   rm -rf "./$item"
   cp -R "beta/$item" "./$item"
 done

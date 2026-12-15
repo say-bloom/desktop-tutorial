@@ -6,7 +6,7 @@ import { History } from './history.js';
 import { Gallery, CHANNEL, FORMAT_VERSION, requestPersistentStorage } from './storage.js';
 import { Viewer } from './viewer3d.js';
 
-export const APP_VERSION = '1.0.0';   // also bump VERSION in sw.js when you release
+export const APP_VERSION = '1.0.1';   // also bump VERSION in sw.js when you release
 
 const PALETTE = ['#FFFFFF', '#9E9E9E', '#4A4A4A', '#111111',
                  '#E63946', '#FF8C1A', '#FFD60A', '#7CE03C',

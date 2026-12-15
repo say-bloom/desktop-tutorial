@@ -2,11 +2,11 @@
 // Strategy: NETWORK FIRST. When online, always fetch the newest files (so updates
 // show up right away); when offline, use the copy saved on the iPad.
 // Bump VERSION on each release so old caches get cleaned up.
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const PREFIX = 'psm|' + self.registration.scope + '|';
 const CACHE = PREFIX + VERSION;
 const FILES = [
-  './', './index.html', './css/app.css', './manifest.webmanifest',
+  './', './index.html', './parents.html', './css/app.css', './manifest.webmanifest',
   './js/main.js', './js/skin.js', './js/templates.js', './js/history.js', './js/storage.js', './js/viewer3d.js',
   './js/vendor/three.module.min.js', './icons/icon-180.png', './icons/icon-512.png'
 ];

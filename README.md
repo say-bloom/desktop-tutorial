@@ -5,6 +5,7 @@ character, then save a real 64×64 skin to Photos. No ads, no tracking, works of
 
 - Live app: https://say-bloom.github.io/desktop-tutorial/
 - Test version: https://say-bloom.github.io/desktop-tutorial/beta/
+- Guide for parents: https://say-bloom.github.io/desktop-tutorial/parents.html
 
 Developer notes are in [CLAUDE.md](CLAUDE.md).
 

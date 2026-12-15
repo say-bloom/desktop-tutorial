@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skin Maker — Guide for parents</title>
+<meta name="description" content="How to set up Skin Maker on iPad, save skins to Photos and import them into Minecraft. Free, no ads, no accounts, nothing uploaded.">
+<link rel="icon" type="image/png" href="icons/icon-180.png">
+<style>
+  :root { --ink: #1d1e2c; --muted: #555a70; --bg: #f6f8fc; --card: #fff; --accent: #2ecc40; --accent-edge: #1b8a28; --blue: #2f5bea; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC", sans-serif;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { background: #2b2d42; color: #fff; padding: 22px 20px 26px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; color: #fff; text-decoration: none; }
+  .brand img { width: 44px; height: 44px; border-radius: 10px; }
+  .lang { display: flex; gap: 6px; }
+  .lang button { font: inherit; font-size: 15px; font-weight: 700; border: 2px solid rgba(255,255,255,.5); background: transparent; color: #fff;
+                 border-radius: 999px; padding: 6px 14px; min-height: 40px; cursor: pointer; }
+  .lang button.on { background: #fff; color: #2b2d42; border-color: #fff; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 22px 0 8px; }
+  header p { margin: 0; opacity: .9; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .badges span { background: rgba(255,255,255,.14); border-radius: 999px; padding: 5px 12px; font-size: 15px; font-weight: 700; }
+  main { padding: 8px 20px 40px; }
+  section.card { background: var(--card); border-radius: 18px; padding: 20px 22px; margin: 18px 0; box-shadow: 0 2px 10px rgba(30,30,60,.06); }
+  h2 { font-size: 23px; margin: 0 0 10px; }
+  ol, ul { padding-left: 22px; margin: 8px 0; }
+  li { margin: 6px 0; }
+  b.ui { background: #eef1fb; border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+  .note { background: #fff6d6; border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
+  .open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: #fff; font-weight: 800;
+          font-size: 20px; text-decoration: none; border-radius: 16px; padding: 14px 26px; min-height: 56px; box-shadow: 0 4px 0 var(--accent-edge); margin-top: 18px; }
+  .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .tools li { background: #f2f4fa; border-radius: 12px; padding: 10px 12px; margin: 0; }
+  details { border-top: 1px solid #e4e7f0; padding: 10px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { font-weight: 700; cursor: pointer; }
+  footer { color: var(--muted); font-size: 14px; text-align: center; padding: 0 20px 40px; }
+  a { color: var(--blue); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="./"><img src="icons/icon-180.png" alt="">Skin Maker</a>
+      <div class="lang">
+        <button data-lang="en" class="on">English</button>
+        <button data-lang="zh">中文</button>
+      </div>
+    </div>
+    <div lang="en">
+      <h1>Guide for parents</h1>
+      <p>A simple, safe way for young kids to paint their own Minecraft-style skin on iPad.</p>
+      <div class="badges"><span>Free</span><span>No ads</span><span>No accounts</span><span>Nothing uploaded</span><span>Works offline</span></div>
+    </div>
+    <div lang="zh-Hant" hidden>
+      <h1>家長說明</h1>
+      <p>讓小小孩在 iPad 上自己畫 Minecraft 風格皮膚的簡單、安全工具。</p>
+      <div class="badges"><span>免費</span><span>沒有廣告</span><span>不用註冊</span><span>不上傳任何資料</span><span>可離線使用</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= ENGLISH ======================= -->
+<main class="wrap" lang="en">
+  <a class="open" href="./">▶ Open Skin Maker</a>
+
+  <section class="card">
+    <h2>1. Put it on the Home Screen (once)</h2>
+    <ol>
+      <li>Open this website in <b>Safari</b> on the iPad.</li>
+      <li>Tap the <b class="ui">Share</b> button (square with an arrow), at the top right. If you can't see it, tap <b class="ui">⋯</b> first, then <b class="ui">Share</b>.</li>
+      <li>Tap <b class="ui">Add to Home Screen</b>. If you see <b class="ui">Open as Web App</b>, turn it on. Then tap <b class="ui">Add</b>.</li>
+    </ol>
+    <p class="note"><b>Always open it from the Home Screen icon.</b> On iPad, the Home Screen app and a Safari tab keep separate drawings.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. How kids use it</h2>
+    <p>Kids paint <b>directly on the 3D character</b>. Everything else is big buttons with a picture:</p>
+    <ul class="tools">
+      <li>✏️ <b>Paint</b> — touch the character to colour it</li>
+      <li>🪣 <b>Fill</b> — colour a whole side at once</li>
+      <li>💧 <b>Pick</b> — copy a colour from the character</li>
+      <li>⟲ ⟳ — turn the character (or drag the sky)</li>
+      <li>🙂 <b>Head</b> / 👕 <b>Body</b> / 👖 <b>Legs</b> — zoom in for details</li>
+      <li>↩️ <b>Undo</b> / ↪️ <b>Redo</b> — fix mistakes</li>
+      <li>🏠 <b>My Skins</b> — start a new character or go back to an old one</li>
+      <li>💾 <b>Save</b> — save the skin to Photos</li>
+    </ul>
+    <p>Work saves automatically. Picking a new character never deletes an old one.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Save the skin to Photos</h2>
+    <ol>
+      <li>Tap the green <b class="ui">Save</b> button.</li>
+      <li>Tap <b class="ui">📷 Save to Photos</b>, then <b class="ui">Save Image</b>.</li>
+      <li>If there is no Save to Photos button: press and hold the picture, then tap <b class="ui">Save Image</b> (or <b class="ui">Add to Photos</b>).</li>
+    </ol>
+    <p class="note">The saved picture looks small and strange — that's normal. It's the character "unfolded" flat, a real 64×64 Minecraft skin file.</p>
+  </section>
+
+  <section class="card">
+    <h2>4. Use it in Minecraft (Bedrock, iPad)</h2>
+    <ol>
+      <li>Open Minecraft and tap <b class="ui">Dressing Room</b>.</li>
+      <li>Go to <b class="ui">Classic Skins</b>, then under <b class="ui">Owned Skins</b> tap <b class="ui">Import</b>.</li>
+      <li>Tap <b class="ui">Choose New Skin</b> and pick the saved picture (allow access to Photos if asked).</li>
+      <li>Choose the <b>wide arms</b> model (Classic), then <b class="ui">Confirm</b>.</li>
+    </ol>
+    <p class="note">Menus in Minecraft change between versions, so names may differ slightly. Changing the skin does not affect worlds or progress.</p>
+  </section>
+
+  <section class="card">
+    <h2>5. Grown-ups area</h2>
+    <p>In <b>My Skins</b>, press and hold <b class="ui">Grown-ups: press and hold</b> for 2 seconds. There you can:</p>
+    <ul>
+      <li><b>Back up all skins</b> — save a backup file (e.g. to Files or iCloud Drive). Do this now and then.</li>
+      <li><b>Restore backup</b> — bring skins back on a new iPad or after clearing Safari data.</li>
+      <li><b>Delete skins</b> — only possible from here, so kids can't delete by accident.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Privacy &amp; safety</h2>
+    <ul>
+      <li>No ads, no in-app purchases, no sign-up, no chat, no links to other sites for kids to tap.</li>
+      <li>Drawings are stored <b>only on your device</b>. Nothing is uploaded or collected, and there is no tracking.</li>
+      <li>After the first visit it works without internet.</li>
+      <li>The code is open for anyone to check: <a href="https://github.com/say-bloom/desktop-tutorial">see the source</a>.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Questions</h2>
+    <details><summary>Does it cost anything?</summary><p>No. It is free, with no ads and nothing to buy.</p></details>
+    <details><summary>My drawings are gone!</summary><p>Check you opened it from the Home Screen icon, not a Safari tab (they keep separate drawings). Clearing Safari website data also deletes them — use <b>Back up all skins</b> regularly.</p></details>
+    <details><summary>The arms look wrong in Minecraft.</summary><p>Choose the <b>wide arms</b> (Classic) model when importing, not the slim one.</p></details>
+    <details><summary>Does it work on Android, Chromebook or a computer?</summary><p>Yes, in a modern browser (Chrome, Edge, Safari). Saving works the same way, or downloads the picture as a file.</p></details>
+    <details><summary>Minecraft Java Edition?</summary><p>The skin file is the standard 64×64 format, so it works there too: upload it in your Minecraft profile settings or the Minecraft Launcher's Skins tab, and pick the Classic (wide arms) model.</p></details>
+  </section>
+</main>
+
+<!-- ======================= 中文 ======================= -->
+<main class="wrap" lang="zh-Hant" hidden>
+  <a class="open" href="./">▶ 打開 Skin Maker</a>
+
+  <section class="card">
+    <h2>1. 加到主畫面（只要做一次）</h2>
+    <ol>
+      <li>在 iPad 上用 <b>Safari</b> 打開這個網站。</li>
+      <li>點右上角的<b class="ui">分享</b>按鈕（方框加向上的箭頭）。找不到的話，先點 <b class="ui">⋯</b>，再點<b class="ui">分享</b>。</li>
+      <li>點<b class="ui">加入主畫面</b>。如果有<b class="ui">以網頁 App 打開</b>的開關，請打開，再點<b class="ui">新增</b>。</li>
+    </ol>
+    <p class="note"><b>一律從主畫面的圖示打開。</b>在 iPad 上，主畫面 App 和 Safari 分頁存的作品是分開的。</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 孩子怎麼使用</h2>
+    <p>孩子<b>直接在 3D 人偶身上畫</b>。其他功能都是有圖示的大按鈕：</p>
+    <ul class="tools">
+      <li>✏️ <b>Paint</b>：點人偶身上就會上色</li>
+      <li>🪣 <b>Fill</b>：一次塗滿一整面</li>
+      <li>💧 <b>Pick</b>：吸取人偶身上的顏色</li>
+      <li>⟲ ⟳：轉動人偶（也可以拖曳旁邊的天空）</li>
+      <li>🙂 <b>Head</b>／👕 <b>Body</b>／👖 <b>Legs</b>：放大畫細節</li>
+      <li>↩️ <b>Undo</b>／↪️ <b>Redo</b>：復原、重做</li>
+      <li>🏠 <b>My Skins</b>：開新角色，或回到舊作品</li>
+      <li>💾 <b>Save</b>：把皮膚存到相簿</li>
+    </ul>
+    <p>作品會自動存檔。開新角色不會刪掉舊作品。</p>
+  </section>
+
+  <section class="card">
+    <h2>3. 把皮膚存到相簿</h2>
+    <ol>
+      <li>點綠色的 <b class="ui">Save</b> 按鈕。</li>
+      <li>點 <b class="ui">📷 Save to Photos</b>，再點<b class="ui">儲存影像</b>（Save Image）。</li>
+      <li>如果沒有 Save to Photos 按鈕：長按圖片，再點<b class="ui">儲存影像</b>（或<b class="ui">加入照片</b>）。</li>
+    </ol>
+    <p class="note">存下來的圖看起來很小、很奇怪，這是正常的。它是把人偶「攤平」的圖，也就是真正的 64×64 Minecraft 皮膚檔。</p>
+  </section>
+
+  <section class="card">
+    <h2>4. 匯入 Minecraft（iPad 基岩版）</h2>
+    <ol>
+      <li>打開 Minecraft，點 <b class="ui">Dressing Room</b>（更衣室）。</li>
+      <li>進入 <b class="ui">Classic Skins</b>（經典外觀），在 <b class="ui">Owned Skins</b>（已擁有）底下點 <b class="ui">Import</b>（匯入）。</li>
+      <li>點 <b class="ui">Choose New Skin</b>，選剛存的圖片（如果詢問相簿權限，請允許）。</li>
+      <li>選<b>寬手臂</b>（Classic）的人物模型，再點 <b class="ui">Confirm</b>。</li>
+    </ol>
+    <p class="note">Minecraft 改版時選單名稱可能略有不同。換皮膚不會影響世界和遊戲進度。</p>
+  </section>
+
+  <section class="card">
+    <h2>5. 家長專區</h2>
+    <p>在 <b>My Skins</b> 頁面，按住 <b class="ui">Grown-ups: press and hold</b> 兩秒，就能：</p>
+    <ul>
+      <li><b>Back up all skins</b>：備份所有作品（可以存到「檔案」或 iCloud 雲碟）。建議定期備份。</li>
+      <li><b>Restore backup</b>：換 iPad 或清除 Safari 資料後，把作品還原回來。</li>
+      <li><b>Delete skins</b>：只能從這裡刪除作品，孩子不會不小心刪掉。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>隱私與安全</h2>
+    <ul>
+      <li>沒有廣告、沒有內購、不用註冊、沒有聊天功能，也沒有讓孩子點出去的外部連結。</li>
+      <li>作品<b>只存在你自己的裝置上</b>，不會上傳、不收集任何資料，也沒有追蹤。</li>
+      <li>第一次打開之後，沒有網路也能使用。</li>
+      <li>程式碼公開，任何人都可以檢查：<a href="https://github.com/say-bloom/desktop-tutorial">查看原始碼</a>。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>常見問題</h2>
+    <details><summary>要付錢嗎？</summary><p>不用。完全免費，沒有廣告，也沒有任何要購買的東西。</p></details>
+    <details><summary>作品不見了！</summary><p>請確認是從主畫面圖示打開，而不是 Safari 分頁（兩邊的作品是分開的）。清除 Safari 網站資料也會刪掉作品，請定期使用 <b>Back up all skins</b> 備份。</p></details>
+    <details><summary>在 Minecraft 裡手臂看起來怪怪的。</summary><p>匯入時請選<b>寬手臂</b>（Classic）模型，不要選細手臂。</p></details>
+    <details><summary>Android、Chromebook 或電腦可以用嗎？</summary><p>可以，用新版瀏覽器（Chrome、Edge、Safari）打開即可。存檔方式相同，或會直接下載成圖片檔。</p></details>
+    <details><summary>Minecraft Java 版可以用嗎？</summary><p>可以。皮膚檔是標準的 64×64 格式：在 Minecraft 帳號設定或 Minecraft Launcher 的「Skins」分頁上傳，並選擇 Classic（寬手臂）模型。</p></details>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p lang="en">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Mojang AB.</p>
+  <p lang="zh-Hant" hidden>非 Minecraft 官方產品，未經 Mojang 或 Microsoft 認可，也與其無關。Minecraft 是 Mojang AB 的商標。</p>
+</footer>
+
+<script>
+{
+  const show = lang => {
+    document.querySelectorAll('[lang="en"], [lang="zh-Hant"]').forEach(el => {
+      if (el === document.documentElement) return;
+      el.hidden = (el.getAttribute('lang') === 'zh-Hant') !== (lang === 'zh');
+    });
+    document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  };
+  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+    show(b.dataset.lang);
+    history.replaceState(null, '', b.dataset.lang === 'zh' ? '#zh' : '#');
+  }));
+  show(location.hash === '#zh' ? 'zh' : 'en');
+}
+</script>
+</body>
+</html>

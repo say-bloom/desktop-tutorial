@@ -99,6 +99,25 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(external.length === 0, 'no requests to other websites' + (external.length ? ': ' + external.join(', ') : ''));
     await page.close();
   }
+  // Parent guide page
+  console.log('\n== Parent guide ==');
+  {
+    const page = await browser.newPage({ ...devices['iPad Pro 11'] });
+    const errors = [], external = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', r => { const u = new URL(r.url()); if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !u.protocol.startsWith('data')) external.push(r.url()); });
+    await page.goto(BASE + 'parents.html');
+    ok(await page.isVisible('text=Guide for parents'), 'parent guide shows English by default');
+    await page.click('.lang button[data-lang="zh"]');
+    ok(await page.isVisible('text=家長說明') && !(await page.isVisible('text=Guide for parents')), 'parent guide switches to 中文');
+    await page.screenshot({ path: 'tests/out-parents.png', fullPage: true });
+    await page.click('main:not([hidden]) a.open');
+    await page.waitForFunction(() => window.__psm && window.__psm.ready);
+    ok(true, '"Open Skin Maker" button opens the app');
+    ok(errors.length === 0, 'parent guide: no JavaScript errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+    ok(external.length === 0, 'parent guide: no requests to other websites');
+    await page.close();
+  }
   await browser.close();
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
   process.exit(failures ? 1 : 0);
