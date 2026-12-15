@@ -23,6 +23,8 @@ export const VIEWS = {
 };
 
 const FOV = 30;
+// How visible the outer layer is while painting the skin underneath it (1 = solid).
+const OUTER_DIM = 0.35;
 const deg = Math.PI / 180;
 
 export class Viewer {
@@ -58,7 +60,7 @@ export class Viewer {
     this.texture.generateMipmaps = false;
     this.texture.colorSpace = THREE.SRGBColorSpace;
 
-    this.meshes = [];
+    this.layer = 'base';
     this.buildModel();
 
     // camera state (current) and goal (animated towards)
@@ -80,41 +82,70 @@ export class Viewer {
     requestAnimationFrame(this.loop);
   }
 
+  /** Box geometry whose faces show the right part of the skin image. */
+  makeGeometry(part, layer, grow) {
+    const p = PARTS[part];
+    const geo = new THREE.BoxGeometry(p.w + grow * 2, p.h + grow * 2, p.d + grow * 2);
+    const uv = geo.attributes.uv;
+    const colors = new Float32Array(uv.count * 3);
+    const E = 0.02; // tiny inset so neighbouring faces never bleed into each other
+    for (let g = 0; g < 6; g++) {
+      const face = GROUP_FACES[g];
+      const r = faceRect(part, face, layer);
+      for (let k = 0; k < 4; k++) {
+        const i = g * 4 + k;
+        const a = uv.getX(i), b = uv.getY(i);          // default 0..1 corner
+        const px = r.x + E + a * (r.w - 2 * E);
+        const py = r.y + E + (1 - b) * (r.h - 2 * E);
+        uv.setXY(i, px / SIZE, 1 - py / SIZE);
+        colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = SHADE[face];
+      }
+    }
+    uv.needsUpdate = true;
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  }
+
   buildModel() {
-    const material = new THREE.MeshBasicMaterial({
+    const baseMat = new THREE.MeshBasicMaterial({
       map: this.texture, vertexColors: true,
       polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
     });
+    // Outer layer: see-through where nothing is painted (alphaTest cuts those pixels out).
+    this.outerMat = new THREE.MeshBasicMaterial({
+      map: this.texture, vertexColors: true, transparent: true, alphaTest: 0.1, opacity: OUTER_DIM
+    });
+    // Faint glass shell shown in Armor mode, so kids can see where they can paint.
+    this.ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.07, depthWrite: false });
     const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 });
+    this.outerEdgeMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
     this.model = new THREE.Group();
-    const E = 0.02; // tiny inset so neighbouring faces never bleed into each other
+    this.meshes = { base: [], outer: [] };
+    this.ghosts = [];
 
     for (const part of Object.keys(PARTS)) {
-      const p = PARTS[part];
-      const geo = new THREE.BoxGeometry(p.w, p.h, p.d);
-      const uv = geo.attributes.uv;
-      const colors = new Float32Array(uv.count * 3);
-      for (let g = 0; g < 6; g++) {
-        const face = GROUP_FACES[g];
-        const r = faceRect(part, face);
-        for (let k = 0; k < 4; k++) {
-          const i = g * 4 + k;
-          const a = uv.getX(i), b = uv.getY(i);          // default 0..1 corner
-          const px = r.x + E + a * (r.w - 2 * E);
-          const py = r.y + E + (1 - b) * (r.h - 2 * E);
-          uv.setXY(i, px / SIZE, 1 - py / SIZE);
-          colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = SHADE[face];
-        }
-      }
-      uv.needsUpdate = true;
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const mesh = new THREE.Mesh(geo, material);
+      const geo = this.makeGeometry(part, 'base', 0);
+      const mesh = new THREE.Mesh(geo, baseMat);
       mesh.position.set(...POSITION[part]);
       mesh.userData.part = part;
       mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
       this.model.add(mesh);
-      this.meshes.push(mesh);
+      this.meshes.base.push(mesh);
+
+      // Minecraft draws the hat 0.5 px bigger and the other outer parts 0.25 px bigger.
+      const ogeo = this.makeGeometry(part, 'outer', part === 'head' ? 0.5 : 0.25);
+      const outer = new THREE.Mesh(ogeo, this.outerMat);
+      outer.position.copy(mesh.position);
+      outer.userData.part = part;
+      outer.renderOrder = 1;
+      const ghost = new THREE.Mesh(ogeo, this.ghostMat);
+      ghost.renderOrder = 2;
+      ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(ogeo), this.outerEdgeMat));
+      ghost.visible = false;
+      outer.add(ghost);
+      this.ghosts.push(ghost);
+      this.model.add(outer);
+      this.meshes.outer.push(outer);
     }
 
     const shadow = new THREE.Mesh(
@@ -125,6 +156,16 @@ export class Viewer {
     shadow.position.y = 0.02;
     this.model.add(shadow);
     this.scene.add(this.model);
+  }
+
+  /** 'base' = paint the skin itself. 'outer' = paint armour / hats / jackets on top. */
+  setLayer(layer) {
+    this.layer = layer;
+    const outer = layer === 'outer';
+    this.outerMat.opacity = outer ? 1 : OUTER_DIM;
+    this.outerMat.needsUpdate = true;
+    for (const g of this.ghosts) g.visible = outer;
+    this.dirty = true;
   }
 
   /* ---------------- camera ---------------- */
@@ -190,20 +231,20 @@ export class Viewer {
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.applyCamera();
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hit = this.raycaster.intersectObjects(this.meshes, false)[0];
+    const hit = this.raycaster.intersectObjects(this.meshes[this.layer], false)[0];
     if (!hit || !hit.uv) return null;
     const part = hit.object.userData.part;
     const face = GROUP_FACES[Math.floor(hit.faceIndex / 2)];
-    const r = faceRect(part, face);
+    const r = faceRect(part, face, this.layer);
     let x = Math.floor(hit.uv.x * SIZE), y = Math.floor((1 - hit.uv.y) * SIZE);
     x = Math.min(Math.max(x, r.x), r.x + r.w - 1);
     y = Math.min(Math.max(y, r.y), r.y + r.h - 1);
-    return { part, face, x, y, rect: r };
+    return { part, face, x, y, rect: r, layer: this.layer };
   }
 
   /** Screen position of the centre of a part's face (used by automated tests). */
   screenPointOf(part, face = 'front') {
-    const mesh = this.meshes.find(m => m.userData.part === part);
+    const mesh = this.meshes[this.layer].find(m => m.userData.part === part);
     const p = PARTS[part];
     const off = { front: [0, 0, p.d / 2], back: [0, 0, -p.d / 2], top: [0, p.h / 2, 0], bottom: [0, -p.h / 2, 0], right: [-p.w / 2, 0, 0], left: [p.w / 2, 0, 0] }[face];
     const v = new THREE.Vector3(...off).add(mesh.position);

@@ -54,7 +54,7 @@ button, label.btn { font: inherit; color: inherit; border: 0; cursor: pointer; }
 /* ---------- Editor layout ---------- */
 #main {
   flex: 1; min-height: 0; padding: 12px; gap: 12px;
-  display: grid; grid-template-columns: 104px minmax(0, 1fr) 150px; grid-template-areas: "tools stage colors";
+  display: grid; grid-template-columns: 104px minmax(0, 1fr) 236px; grid-template-areas: "tools stage colors";
 }
 #tools { grid-area: tools; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-bottom: 6px; }
 #tools .sep { height: 2px; background: rgba(255,255,255,.15); margin: 2px 6px; flex-shrink: 0; }
@@ -74,21 +74,35 @@ button, label.btn { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #turnL { left: 16px; }
 #turnR { right: 16px; }
 
-#colors { grid-area: colors; display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
-#currentColor { height: 64px; border-radius: 18px; border: 5px solid #fff; box-shadow: 0 0 0 3px #1d1e2c; flex-shrink: 0; }
-#palette { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 0; align-content: start; }
-.swatch { aspect-ratio: 1 / 1; min-height: 52px; max-height: 70px; width: 100%; border-radius: 14px; border: 4px solid rgba(0,0,0,.3); }
-.swatch.on { border: 5px solid #fff; box-shadow: 0 0 0 3px #ff006e; transform: scale(1.06); }
+#colors { grid-area: colors; display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-height: 0; }
+#currentColor { height: 52px; border-radius: 16px; border: 5px solid #fff; box-shadow: 0 0 0 3px #1d1e2c; flex-shrink: 0; }
+/* left: 7 lighter/darker shades of the chosen colour; right: 24 main colours */
+#colorGrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+#shades { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 6px; background: #1d1e2c; padding: 5px; border-radius: 16px; }
+#palette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); gap: 8px; min-height: 0; }
+.swatch { width: 100%; height: 100%; min-height: 0; border-radius: 12px; border: 3px solid rgba(0,0,0,.3); padding: 0; }
+.swatch.on { border: 4px solid #fff; box-shadow: 0 0 0 3px #ff006e; transform: scale(1.06); position: relative; z-index: 1; }
+.shade { width: 100%; height: 100%; min-height: 0; border-radius: 10px; border: 2px solid rgba(255,255,255,.15); padding: 0; }
+.shade.on { border: 4px solid #fff; box-shadow: 0 0 0 3px #ff006e; position: relative; z-index: 1; }
+
+/* Skin / Armor switch in the top bar */
+.layerSwitch { display: flex; gap: 8px; background: #2b2d42; padding: 6px; border-radius: 22px; }
+.layer { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 84px; min-height: 64px;
+         border-radius: 16px; background: transparent; font-weight: 800; font-size: 16px; line-height: 1.1; }
+.layer.on { background: #3a86ff; box-shadow: 0 4px 0 #1d4fb0; }
+.layer[data-layer="outer"].on { background: #8e44d9; box-shadow: 0 4px 0 #5a2390; }
+body.armor #stage { box-shadow: inset 0 0 0 6px #8e44d9; }
 
 /* Portrait iPad: 3D on top, tools and colours in rows underneath */
 @media (max-aspect-ratio: 1/1) {
   #main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "stage" "tools" "colors"; }
   #tools { flex-direction: row; overflow: visible; justify-content: center; flex-wrap: wrap; }
   #tools .sep { width: 2px; height: auto; margin: 6px 2px; }
-  #colors { flex-direction: row; align-items: center; }
-  #currentColor { width: 64px; }
-  #palette { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .swatch { min-height: 44px; }
+  #colors { flex-direction: row; align-items: stretch; }
+  #currentColor { width: 64px; height: auto; }
+  #colorGrid { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46px auto; }
+  #shades { grid-template-rows: none; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #palette { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, 46px); }
 }
 
 /* ---------- Full screens & modals ---------- */
@@ -136,3 +150,4 @@ button, label.btn { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .fileBtn { font-weight: 800; }
 .disclaimer { text-align: center; font-size: 13px; opacity: .6; margin: 24px auto 0; max-width: 520px; }
 a.btn { text-decoration: none; }
+.tool.reserved { visibility: hidden; }

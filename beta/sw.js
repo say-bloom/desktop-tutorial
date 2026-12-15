@@ -2,7 +2,7 @@
 // Strategy: NETWORK FIRST. When online, always fetch the newest files (so updates
 // show up right away); when offline, use the copy saved on the iPad.
 // Bump VERSION on each release so old caches get cleaned up.
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const PREFIX = 'psm|' + self.registration.scope + '|';
 const CACHE = PREFIX + VERSION;
 const FILES = [

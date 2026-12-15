@@ -32,7 +32,9 @@ Minecraft (Bedrock on iPad).
    check fails if any outside request is made.
 3. **Valid skins only**: 64x64 PNG, official UV layout (see `beta/js/skin.js`),
    every base-layer face fully opaque (1632 pixels). Classic / wide 4px arms.
-   Templates must fill all six faces of every part.
+   Templates must fill all six faces of every part. The OUTER layer ("Armor"
+   in the UI: hat, jacket, sleeves, trousers) may be transparent; the eraser
+   only exists in Armor mode so the base layer can never get holes.
 4. **Never lose anyone's drawings**: saved data has a `formatVersion`. If the
    format changes, bump `FORMAT_VERSION` in `beta/js/storage.js` and add a step
    to `MIGRATIONS` — never change the meaning of old fields.
@@ -51,7 +53,7 @@ Minecraft (Bedrock on iPad).
 | `beta/css/app.css` | Look and feel; portrait iPad rules at the `max-aspect-ratio` media query |
 | `beta/js/main.js` | Wires everything: tools, colours, gallery, save, grown-ups panel. `APP_VERSION` here |
 | `beta/js/skin.js` | 64x64 skin image + official UV layout (`PARTS`, `faceRect`) |
-| `beta/js/viewer3d.js` | 3D character (three.js): paint by touch, turn, zoom views |
+| `beta/js/viewer3d.js` | 3D character (three.js): paint by touch, turn, zoom views, Skin/Armor layers |
 | `beta/js/templates.js` | Starter characters (Miner, Ninja, Knight, Blank) |
 | `beta/js/history.js` | Undo / Redo |
 | `beta/js/storage.js` | "My Skins" gallery in localStorage, data format + migrations, backup |
@@ -84,6 +86,5 @@ website, so beta uses a different localStorage key (`psm.beta.gallery` vs
 - Mirror painting (left/right symmetry), stamps (eyes, mouths, stars),
   rainbow brush, whole-part recolour.
 - Character animations (walk, wave), backgrounds.
-- Second skin layer (hat / jacket overlay).
 - Before adding more, watch a young player use the beta for ~10 minutes and fix
   where they get stuck.

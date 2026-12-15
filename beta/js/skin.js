@@ -14,14 +14,26 @@ export const PARTS = {
   rleg: { w: 4, h: 12, d: 4, front: [4, 20],  back: [12, 20], top: [4, 16],  bottom: [8, 16],  right: [0, 20],  left: [8, 20]  },
   lleg: { w: 4, h: 12, d: 4, front: [20, 52], back: [28, 52], top: [20, 48], bottom: [24, 48], right: [16, 52], left: [24, 52] }
 };
+// Official OUTER layer (hat, jacket, sleeves, trousers). Same sizes as PARTS,
+// drawn slightly bigger around the body. Transparent pixels are allowed here —
+// that is how helmets, hats, hair and jackets stick out.
+export const OUTER = {
+  head: { front: [40, 8],  back: [56, 8],  top: [40, 0],  bottom: [48, 0],  right: [32, 8],  left: [48, 8]  },
+  body: { front: [20, 36], back: [32, 36], top: [20, 32], bottom: [28, 32], right: [16, 36], left: [28, 36] },
+  rarm: { front: [44, 36], back: [52, 36], top: [44, 32], bottom: [48, 32], right: [40, 36], left: [48, 36] },
+  larm: { front: [52, 52], back: [60, 52], top: [52, 48], bottom: [56, 48], right: [48, 52], left: [56, 52] },
+  rleg: { front: [4, 36],  back: [12, 36], top: [4, 32],  bottom: [8, 32],  right: [0, 36],  left: [8, 36]  },
+  lleg: { front: [4, 52],  back: [12, 52], top: [4, 48],  bottom: [8, 48],  right: [0, 52],  left: [8, 52]  }
+};
 export const PART_NAMES = Object.keys(PARTS);
 export const FACES = ['front', 'back', 'top', 'bottom', 'right', 'left'];
 export const SIDE_FACES = ['front', 'back', 'right', 'left'];
 
-/** Rectangle {x, y, w, h} of one face of one part inside the 64x64 PNG. */
-export function faceRect(part, face) {
+/** Rectangle {x, y, w, h} of one face of one part inside the 64x64 PNG.
+ *  layer: 'base' (must be fully painted) or 'outer' (may be see-through). */
+export function faceRect(part, face, layer = 'base') {
   const p = PARTS[part];
-  const [x, y] = p[face];
+  const [x, y] = (layer === 'outer' ? OUTER[part] : p)[face];
   if (face === 'front' || face === 'back') return { x, y, w: p.w, h: p.h };
   if (face === 'top' || face === 'bottom') return { x, y, w: p.w, h: p.d };
   return { x, y, w: p.d, h: p.h };
@@ -129,10 +141,24 @@ export class Skin {
   }
 }
 
-/** Draw a flat front (or back) picture of the character, 16x32 pixels, onto ctx. */
+/** Number of painted (non-transparent) pixels in the outer layer. */
+export function countOuterPixels(skin) {
+  let n = 0;
+  for (const part of PART_NAMES) for (const f of FACES) {
+    const r = faceRect(part, f, 'outer');
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (skin.getPx(x, y)[3] > 0) n++;
+  }
+  return n;
+}
+
+/** Draw a flat front (or back) picture of the character, 16x32 pixels, onto ctx.
+ *  The outer layer (helmet, jacket…) is drawn on top of the base layer. */
 export function drawFlat(ctx, source, side = 'front', dx = 0, dy = 0) {
+  for (const layer of ['base', 'outer']) drawFlatLayer(ctx, source, side, dx, dy, layer);
+}
+function drawFlatLayer(ctx, source, side, dx, dy, layer) {
   const put = (part, face, x, y) => {
-    const r = faceRect(part, face);
+    const r = faceRect(part, face, layer);
     ctx.drawImage(source, r.x, r.y, r.w, r.h, dx + x, dy + y, r.w, r.h);
   };
   if (side === 'front') {

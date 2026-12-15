@@ -77,6 +77,37 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     await page.mouse.click(pt.x, pt.y);
     ok(await page.evaluate(() => { let n = 0; for (let y = 8; y < 16; y++) for (let x = 8; x < 16; x++) if (__psm.skin.getPx(x, y)[1] === 0xE0) n++; return n === 64 && __psm.skin.getPx(0, 8)[1] !== 0xE0; }), 'Fill paints the whole head front and nothing else');
 
+    // ---- Armor (outer layer) ----
+    const outerCount = (x0, y0, w, h) => page.evaluate(([x0, y0, w, h]) => { let n = 0; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (__psm.skin.getPx(x, y)[3] > 0) n++; return n; }, [x0, y0, w, h]);
+    await page.evaluate(() => __psm.newFromTemplate('knight'));
+    ok(await outerCount(40, 0, 24, 16) > 50, 'Knight template has a helmet on the outer layer');
+    await page.evaluate(() => __psm.newFromTemplate('blank'));
+    ok(await outerCount(40, 8, 8, 8) === 0, 'Blank template has an empty outer layer');
+    ok(await page.isHidden('.tool[data-tool="erase"]'), 'Erase is hidden in Skin mode (no holes possible)');
+    await page.click('.layer[data-layer="outer"]');
+    await page.evaluate(() => { __psm.viewer.cam.yaw = __psm.viewer.goal.yaw = 0; __psm.setTool('paint'); __psm.setColor('#8E44D9', '#8E44D9'); });
+    await page.waitForTimeout(900);   // let the camera finish moving
+    pt = await page.evaluate(() => __psm.viewer.screenPointOf('head', 'front'));
+    await page.mouse.click(pt.x, pt.y);
+    ok(await outerCount(40, 8, 8, 8) === 1, 'Armor mode paints the hat layer (outer head front)');
+    ok(await page.evaluate(() => { for (let y = 8; y < 16; y++) for (let x = 8; x < 16; x++) { const c = __psm.skin.getPx(x, y); if (c[0] === 0x8E && c[1] === 0x44) return false; } return true; }), '...and leaves the face underneath untouched');
+    ok(await page.isVisible('.tool[data-tool="erase"]'), 'Erase appears in Armor mode');
+    await page.click('.tool[data-tool="erase"]');
+    pt = await page.evaluate(() => __psm.viewer.screenPointOf('head', 'front'));
+    await page.mouse.click(pt.x, pt.y);
+    ok(await outerCount(40, 8, 8, 8) === 0, 'Erase makes the armor pixel see-through again');
+    await page.click('.layer[data-layer="base"]');
+    ok(await page.evaluate(() => __psm.state.tool !== 'erase') && await page.isHidden('.tool[data-tool="erase"]'), 'back to Skin mode switches the eraser off');
+    ok(await page.evaluate(() => __psm.skin.countHoles() === 0), 'skin still has no holes after using Armor + Erase');
+
+    // ---- Colour shades ----
+    await page.click('.swatch[aria-label="Color #2F5BEA"]');
+    ok(await page.locator('#shades .shade').count() === 7, 'tapping a colour shows 7 shades');
+    const lightest = await page.evaluate(() => __psm.shadesOf('#2F5BEA')[0]);
+    await page.locator('#shades .shade').first().click();
+    ok(await page.evaluate(l => __psm.state.color === l, lightest), 'tapping a shade picks that shade');
+    ok(await page.locator('#palette .swatch').count() === 24, '24 main colours');
+
     // Autosave reaches localStorage.
     await page.evaluate(() => __psm.saveNow());
     ok(await page.evaluate(() => JSON.parse(localStorage.getItem('psm.beta.gallery') || localStorage.getItem('psm.gallery')).formatVersion === 1), 'gallery saved with formatVersion');

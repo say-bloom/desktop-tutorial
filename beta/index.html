@@ -22,6 +22,11 @@
   <button id="galleryBtn" class="btn"><span class="ico">🏠</span><span class="txt">My Skins</span></button>
   <span id="betaBadge" hidden>BETA</span>
   <div class="spacer"></div>
+  <div class="layerSwitch">
+    <button class="layer on" data-layer="base"><span class="ico">👤</span><span class="txt">Skin</span></button>
+    <button class="layer" data-layer="outer"><span class="ico">🪖</span><span class="txt">Armor</span></button>
+  </div>
+  <div class="spacer"></div>
   <button id="undoBtn" class="btn undo"><span class="ico">↩️</span><span class="txt">Undo</span></button>
   <button id="redoBtn" class="btn redo"><span class="ico">↪️</span><span class="txt">Redo</span></button>
   <button id="saveBtn" class="btn save"><span class="ico">💾</span><span class="txt">Save</span></button>
@@ -33,6 +38,7 @@
     <button class="tool on" data-tool="paint"><span class="ico">✏️</span><span class="txt">Paint</span></button>
     <button class="tool" data-tool="fill"><span class="ico">🪣</span><span class="txt">Fill</span></button>
     <button class="tool" data-tool="pick"><span class="ico">💧</span><span class="txt">Pick</span></button>
+    <button class="tool reserved" data-tool="erase"><span class="ico">🧽</span><span class="txt">Erase</span></button>
     <div class="sep"></div>
     <button class="zoom on" data-view="all"><span class="ico">🧍</span><span class="txt">All</span></button>
     <button class="zoom" data-view="head"><span class="ico">🙂</span><span class="txt">Head</span></button>
@@ -48,7 +54,10 @@
 
   <aside id="colors">
     <div id="currentColor" aria-label="Current color"></div>
-    <div id="palette"></div>
+    <div id="colorGrid">
+      <div id="shades" aria-label="Lighter and darker"></div>
+      <div id="palette"></div>
+    </div>
   </aside>
 </main>
 

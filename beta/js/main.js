@@ -6,16 +6,22 @@ import { History } from './history.js';
 import { Gallery, CHANNEL, FORMAT_VERSION, requestPersistentStorage } from './storage.js';
 import { Viewer } from './viewer3d.js';
 
-export const APP_VERSION = '1.0.1';   // also bump VERSION in sw.js when you release
+export const APP_VERSION = '1.1.0';   // also bump VERSION in sw.js when you release
 
-const PALETTE = ['#FFFFFF', '#9E9E9E', '#4A4A4A', '#111111',
-                 '#E63946', '#FF8C1A', '#FFD60A', '#7CE03C',
-                 '#1E9E3A', '#21C7D9', '#2F5BEA', '#8E44D9',
-                 '#FF6FB5', '#7A4A24', '#C68E6A', '#F6D3B3'];
+// 24 main colours (3 columns x 8 rows). Tapping one also shows 7 lighter/darker shades.
+const PALETTE = ['#FFFFFF', '#9E9E9E', '#111111',
+                 '#E63946', '#FF8C1A', '#FFD60A',
+                 '#7CE03C', '#1E9E3A', '#0F5132',
+                 '#14B8A6', '#21C7D9', '#5AB4FF',
+                 '#2F5BEA', '#1E2A78', '#8E44D9',
+                 '#D63CC8', '#FF6FB5', '#FFB4C8',
+                 '#7A4A24', '#C69C6D', '#F2C230',
+                 '#F6D3B3', '#E0AC88', '#8D5A3B'];
 
 const $ = id => document.getElementById(id);
 
-const state = { tool: 'paint', color: PALETTE[4], deleteMode: false };
+const state = { tool: 'paint', color: PALETTE[3], family: PALETTE[3], layer: 'base', deleteMode: false };
+const CLEAR = [0, 0, 0, 0];   // the eraser paints see-through (Armor layer only)
 const skin = new Skin();
 const history = new History(skin);
 const gallery = new Gallery().load();
@@ -27,12 +33,12 @@ const viewer = new Viewer($('view3d'), skin, {
   strokeStart(hit) {
     if (state.tool === 'pick') {
       const c = skin.getPx(hit.x, hit.y);
-      if (c[3] > 0) setColor(rgbaToHex(c));
+      if (c[3] > 0) setColor(rgbaToHex(c), rgbaToHex(c));
       setTool('paint');
       return;
     }
     history.record();
-    const rgba = hexToRgba(state.color);
+    const rgba = brushColor();
     let changed;
     if (state.tool === 'fill') {
       changed = skin.fillInRect(hit.rect, hit.x, hit.y, rgba);
@@ -45,7 +51,7 @@ const viewer = new Viewer($('view3d'), skin, {
   },
   strokeMove(hits) {
     if (!stroke) return;
-    const rgba = hexToRgba(state.color);
+    const rgba = brushColor();
     let changed = false;
     for (const h of hits) changed = skin.setPx(h.x, h.y, rgba) || changed;
     if (changed) { stroke.changed = true; skin.commit(); }
@@ -56,6 +62,10 @@ const viewer = new Viewer($('view3d'), skin, {
     stroke = null;
   }
 });
+
+function brushColor() {
+  return state.tool === 'erase' && state.layer === 'outer' ? CLEAR : hexToRgba(state.color);
+}
 
 function finishChange(changed) {
   if (!changed) { history.dropLast(); return; }
@@ -77,6 +87,7 @@ function saveNow() {
 
 /* ================= Tools, zoom, turning ================= */
 function setTool(tool) {
+  if (tool === 'erase' && state.layer !== 'outer') tool = 'paint';   // never punch holes in the skin
   state.tool = tool;
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
 }
@@ -86,25 +97,80 @@ document.querySelectorAll('.zoom').forEach(b => b.addEventListener('click', () =
   document.querySelectorAll('.zoom').forEach(z => z.classList.toggle('on', z === b));
   viewer.setView(b.dataset.view);
 }));
+/* ---- Skin / Armor layer ---- */
+function setLayer(layer) {
+  state.layer = layer;
+  viewer.setLayer(layer);
+  document.querySelectorAll('.layer').forEach(b => b.classList.toggle('on', b.dataset.layer === layer));
+  document.body.classList.toggle('armor', layer === 'outer');
+  // Erase keeps its place (just invisible) in Skin mode, so the layout never jumps.
+  document.querySelector('.tool[data-tool="erase"]').classList.toggle('reserved', layer !== 'outer');
+  if (layer !== 'outer' && state.tool === 'erase') setTool('paint');
+}
+document.querySelectorAll('.layer').forEach(b => b.addEventListener('click', () => {
+  if (state.layer === b.dataset.layer) return;
+  setLayer(b.dataset.layer);
+  toast(b.dataset.layer === 'outer' ? '🪖 Armor: paint hats, helmets and jackets!' : '👤 Skin');
+}));
+
 $('turnL').addEventListener('click', () => viewer.turn(-90));
 $('turnR').addEventListener('click', () => viewer.turn(90));
 
 /* ================= Colours ================= */
+function hexToRgb(hex) { const c = hexToRgba(hex); return [c[0], c[1], c[2]]; }
+function rgbToHex(rgb) { return rgbaToHex([...rgb, 255]); }
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+/** 7 shades from light to dark, with the colour itself in the middle. */
+export function shadesOf(hex) {
+  const rgb = hexToRgb(hex);
+  const max = Math.max(...rgb), min = Math.min(...rgb);
+  if (max - min < 24) {   // white / grey / black: show a grey ramp instead
+    return ['#FFFFFF', '#DADADA', '#B4B4B4', '#8E8E8E', '#686868', '#3E3E3E', '#111111'];
+  }
+  const white = [255, 255, 255], black = [0, 0, 0];
+  return [mix(rgb, white, 0.66), mix(rgb, white, 0.44), mix(rgb, white, 0.22), rgb,
+          mix(rgb, black, 0.25), mix(rgb, black, 0.45), mix(rgb, black, 0.65)].map(rgbToHex);
+}
+
 const swatches = PALETTE.map(hex => {
   const s = document.createElement('button');
   s.className = 'swatch';
   s.style.background = hex;
   s.setAttribute('aria-label', 'Color ' + hex);
-  s.addEventListener('click', () => { setColor(hex); if (state.tool === 'pick') setTool('paint'); });
+  s.addEventListener('click', () => {
+    setColor(hex, hex);
+    if (state.tool === 'pick' || state.tool === 'erase') setTool('paint');
+  });
   $('palette').appendChild(s);
   return { hex, el: s };
 });
-function setColor(hex) {
-  state.color = hex;
-  $('currentColor').style.background = hex;
-  swatches.forEach(s => s.el.classList.toggle('on', s.hex === hex));
+
+function renderShades() {
+  const box = $('shades');
+  box.innerHTML = '';
+  for (const hex of shadesOf(state.family)) {
+    const b = document.createElement('button');
+    b.className = 'shade' + (hex === state.color ? ' on' : '');
+    b.style.background = hex;
+    b.setAttribute('aria-label', 'Shade ' + hex);
+    b.addEventListener('click', () => {
+      setColor(hex);
+      if (state.tool === 'pick' || state.tool === 'erase') setTool('paint');
+    });
+    box.appendChild(b);
+  }
 }
-setColor(state.color);
+
+/** Choose the paint colour. family = which main colour the shade column shows. */
+function setColor(hex, family) {
+  state.color = hex;
+  if (family) state.family = family;
+  $('currentColor').style.background = hex;
+  swatches.forEach(s => s.el.classList.toggle('on', s.hex === state.family));
+  renderShades();
+}
+setColor(state.color, state.family);
 
 /* ================= Undo / Redo ================= */
 function refreshUndo() {
@@ -305,5 +371,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   if (gallery.current) await openSkin(gallery.current);
   else openGallery();
   // Hook for automated tests (tests/check.cjs). Harmless for users.
-  window.__psm = { skin, viewer, gallery, history, state, setTool, setColor, newFromTemplate, saveNow, ready: true };
+  window.__psm = { skin, viewer, gallery, history, state, setTool, setColor, setLayer, shadesOf, newFromTemplate, saveNow, ready: true };
 })();
