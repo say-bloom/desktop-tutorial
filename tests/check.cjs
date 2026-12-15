@@ -30,7 +30,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ✔ ' : '  ✘ ') + msg); if 
     ok(await page.evaluate(() => __psm.gallery.skins.length === 1 && __psm.skin.getPx(8, 8)[0] === 255), 'old (v0) drawing is migrated into the gallery');
 
     // Every template must give a valid skin: 64x64, no holes in the base layer.
-    for (const id of ['steve', 'ninja', 'knight', 'blank']) {
+    for (const id of ['miner', 'ninja', 'knight', 'blank']) {
       const r = await page.evaluate(id => { __psm.newFromTemplate(id); return { holes: __psm.skin.countHoles(), w: __psm.skin.canvas.width, h: __psm.skin.canvas.height }; }, id);
       ok(r.holes === 0 && r.w === 64 && r.h === 64, `template ${id}: 64x64, no holes`);
     }

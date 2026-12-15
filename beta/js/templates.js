@@ -21,7 +21,7 @@ function painter(skin) {
 
 export const TEMPLATES = [
   {
-    id: 'steve', label: 'Steve',
+    id: 'miner', label: 'Miner',
     draw(t) {
       const SKIN = '#C68E6A', HAIR = '#3B2614', SHIRT = '#00A8A8', PANTS = '#3A3A99', SHOE = '#6E6E6E';
       t.fillPart('head', SKIN);

@@ -7,3 +7,7 @@ character, then save a real 64×64 skin to Photos. No ads, no tracking, works of
 - Test version: https://say-bloom.github.io/desktop-tutorial/beta/
 
 Developer notes are in [CLAUDE.md](CLAUDE.md).
+
+Your drawings stay on your own device; nothing is uploaded.
+
+*Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.*
