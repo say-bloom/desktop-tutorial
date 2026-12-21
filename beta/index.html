@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Skin Maker</title>
+<meta name="description" content="Paint your own Minecraft-style skin on a 3D character. Made for kids on iPad. Works offline, no ads.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skin Maker">
+<meta name="theme-color" content="#2b2d42">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ Top bar ============ -->
+<header id="bar">
+  <button id="galleryBtn" class="btn"><span class="ico">🏠</span><span class="txt">My Skins</span></button>
+  <span id="betaBadge" hidden>BETA</span>
+  <div class="spacer"></div>
+  <div class="layerSwitch">
+    <button class="layer on" data-layer="base"><span class="ico">👤</span><span class="txt">Skin</span></button>
+    <button class="layer" data-layer="outer"><span class="ico">🪖</span><span class="txt">Armor</span></button>
+  </div>
+  <div class="spacer"></div>
+  <button id="undoBtn" class="btn undo"><span class="ico">↩️</span><span class="txt">Undo</span></button>
+  <button id="redoBtn" class="btn redo"><span class="ico">↪️</span><span class="txt">Redo</span></button>
+  <button id="saveBtn" class="btn save"><span class="ico">💾</span><span class="txt">Save</span></button>
+</header>
+
+<!-- ============ Editor ============ -->
+<main id="main">
+  <nav id="tools">
+    <button class="tool on" data-tool="paint"><span class="ico">✏️</span><span class="txt">Paint</span></button>
+    <button class="tool" data-tool="fill"><span class="ico">🪣</span><span class="txt">Fill</span></button>
+    <button class="tool" data-tool="pick"><span class="ico">💧</span><span class="txt">Pick</span></button>
+    <button class="tool reserved" data-tool="erase"><span class="ico">🧽</span><span class="txt">Erase</span></button>
+    <div class="sep"></div>
+    <button class="zoom on" data-view="all"><span class="ico">🧍</span><span class="txt">All</span></button>
+    <button class="zoom" data-view="head"><span class="ico">🙂</span><span class="txt">Head</span></button>
+    <button class="zoom" data-view="body"><span class="ico">👕</span><span class="txt">Body</span></button>
+    <button class="zoom" data-view="legs"><span class="ico">👖</span><span class="txt">Legs</span></button>
+  </nav>
+
+  <section id="stage">
+    <div id="view3d"></div>
+    <button id="mirrorBtn" class="mirror" aria-pressed="false"><span class="ico">🪞</span><span class="txt">Mirror</span></button>
+    <button id="turnL" class="turn" aria-label="Turn left">⟲</button>
+    <button id="turnR" class="turn" aria-label="Turn right">⟳</button>
+  </section>
+
+  <aside id="colors">
+    <div id="currentColor" aria-label="Current color"></div>
+    <div id="colorGrid">
+      <div id="shades" aria-label="Lighter and darker"></div>
+      <div id="palette"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ My Skins (gallery) ============ -->
+<div id="gallery" class="screen" hidden>
+  <div class="screenHead">
+    <h1>My Skins</h1>
+    <button id="galleryClose" class="btn round" aria-label="Back to painting">✖</button>
+  </div>
+  <h2>➕ New</h2>
+  <div id="templateList" class="cards"></div>
+  <h2>⭐ Mine</h2>
+  <p id="noSkins" class="muted" hidden>Nothing yet. Pick a new one above!</p>
+  <div id="skinList" class="cards"></div>
+  <div class="grownRow">
+    <button id="grownBtn" class="btn small"><span class="fill"></span><span class="txt">Grown-ups: press and hold</span></button>
+  </div>
+  <p class="disclaimer">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</div>
+
+<!-- ============ Grown-ups panel ============ -->
+<div id="grownups" class="modal" hidden>
+  <div class="card">
+    <h2>For grown-ups</h2>
+    <div class="row">
+      <button id="backupBtn" class="btn small">📦 Back up all skins</button>
+      <label class="btn small fileBtn">📂 Restore backup<input id="restoreInput" type="file" accept="application/json,.json"></label>
+      <button id="deleteModeBtn" class="btn small">🗑️ Delete skins…</button>
+      <a class="btn small" href="parents.html">📖 Parent guide</a>
+    </div>
+    <ul class="tips">
+      <li><b>Always open from the Home Screen icon.</b> On iPad, the Home Screen app and a Safari tab keep separate drawings.</li>
+      <li><b>Back up now and then</b> (button above). Clearing Safari data or changing iPads deletes the drawings.</li>
+      <li><b>Into Minecraft (Bedrock, iPad):</b> Dressing Room → Classic Skins → Owned → Import → Choose New Skin → pick the saved picture → choose the <b>wide arms (Classic)</b> model.</li>
+    </ul>
+    <p class="muted">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Mojang AB. Your drawings stay on this device; nothing is uploaded.</p>
+    <p class="muted" id="versionInfo"></p>
+    <button id="grownClose" class="btn">Done</button>
+  </div>
+</div>
+
+<!-- ============ Save ============ -->
+<div id="saveModal" class="modal" hidden>
+  <div class="card">
+    <h2>🎉 Great job!</h2>
+    <div class="flatPair">
+      <canvas id="saveFront" width="16" height="32"></canvas>
+      <canvas id="saveBack" width="16" height="32"></canvas>
+    </div>
+    <button id="shareBtn" class="btn save bigSave" hidden>📷 Save to Photos</button>
+    <div id="pressHold" hidden>
+      <p class="hint">Press and hold the image below, then tap 'Save Image' (or 'Add to Photos').</p>
+      <img id="skinImg" alt="Your skin file">
+    </div>
+    <div class="row">
+      <button id="posterBtn" class="btn small">🖼️ Poster</button>
+      <button id="beadsBtn" class="btn small">🧩 Beads</button>
+    </div>
+    <p class="muted">Grown-ups: this is a real 64×64 Minecraft skin. In Minecraft choose the <b>wide arms (Classic)</b> model.</p>
+    <button id="saveClose" class="btn">Close</button>
+  </div>
+</div>
+
+<!-- ============ Poster / bead plan ============ -->
+<div id="exportModal" class="modal" hidden>
+  <div class="card">
+    <h2 id="exportTitle">🖼️ Poster</h2>
+    <img id="exportImg" alt="Picture of your character">
+    <button id="exportShare" class="btn save bigSave" hidden>📷 Save to Photos</button>
+    <p id="exportHold" class="hint" hidden>Press and hold the picture, then tap 'Save Image' (or 'Add to Photos').</p>
+    <p class="muted" id="exportNote"></p>
+    <button id="exportClose" class="btn">Back</button>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
