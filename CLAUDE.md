@@ -61,6 +61,9 @@ Minecraft (Bedrock on iPad).
 | `beta/sw.js` | Offline support. Bump `VERSION` on each release |
 | `tests/check.cjs` | Automated checks (run `bash tests/run.sh`) |
 | `scripts/promote-beta.sh` | Copies the tested beta to the root (production) |
+| `routine/beta/` | **My Day** (second app, test version): picture checklist for Morning / Bedtime + block timer. `app.js` has `APP_VERSION`, `FORMAT_VERSION`, `MIGRATIONS`, step `LIBRARY` (never rename a step id) |
+| `routine/` | My Day live version (created by `scripts/promote-routine.sh` once approved) |
+| `tests/routine.cjs` | Automated checks for My Day (also run by `bash tests/run.sh`) |
 
 ## How to make a change (workflow)
 1. Edit files in `beta/` only.
@@ -74,6 +77,12 @@ Minecraft (Bedrock on iPad).
 GitHub Pages serves the repository root. Beta and production are on the same
 website, so beta uses a different localStorage key (`psm.beta.gallery` vs
 `psm.gallery`) and must never read or write the real gallery.
+
+## My Day (routine/)
+Same rules as Skin Maker: kid-first, no network, offline, data has `formatVersion`.
+Beta uses localStorage key `myday.beta`, live uses `myday`. Ticks reset each new day;
+the chosen steps never reset. Timer stores its end time, so it survives the iPad sleeping.
+Test link: https://say-bloom.github.io/desktop-tutorial/routine/beta/
 
 ## iPad facts worth remembering
 - Home Screen app and Safari tab have **separate storage**; players should

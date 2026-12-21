@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>My Day</title>
+<meta name="description" content="Picture checklist for mornings and bedtime, with a block timer. Made for kids on iPad. Works offline, no ads.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Day">
+<meta name="theme-color" content="#3a86c8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="morning">
+
+<header id="bar">
+  <button id="tabMorning" class="tab" data-routine="morning"><span class="ico">☀️</span><span class="txt">Morning</span><span class="trophy" hidden>🏆</span></button>
+  <button id="tabBedtime" class="tab" data-routine="bedtime"><span class="ico">🌙</span><span class="txt">Bedtime</span><span class="trophy" hidden>🏆</span></button>
+  <span id="betaBadge" hidden>BETA</span>
+</header>
+
+<div id="progress" aria-label="Progress"></div>
+
+<main id="steps"></main>
+
+<section id="timer">
+  <div id="timerPick">
+    <span class="timerIco">⏳</span>
+    <button class="tbtn" data-min="2"><b>2</b><small>min</small></button>
+    <button class="tbtn" data-min="5"><b>5</b><small>min</small></button>
+    <button class="tbtn" data-min="10"><b>10</b><small>min</small></button>
+  </div>
+  <div id="timerRun" hidden>
+    <span class="timerIco">⏳</span>
+    <div id="blocks"></div>
+    <button id="stopBtn" class="tbtn stop"><b>✋</b><small>Stop</small></button>
+  </div>
+  <div id="timerLeft" hidden></div>
+</section>
+
+<footer>
+  <button id="grownBtn" class="small"><span class="fill"></span><span class="txt">Grown-ups: press and hold</span></button>
+</footer>
+
+<!-- All done! -->
+<div id="party" class="overlay" hidden>
+  <div class="card">
+    <div class="big">⭐</div>
+    <h1>All done!</h1>
+    <p>Great job!</p>
+    <button id="partyOk" class="okbtn">👍 OK</button>
+  </div>
+</div>
+
+<!-- Time's up -->
+<div id="timesUp" class="overlay" hidden>
+  <div class="card">
+    <div class="big ring">🔔</div>
+    <h1>Time's up!</h1>
+    <button id="timesUpOk" class="okbtn">👍 OK</button>
+  </div>
+</div>
+
+<!-- Grown-ups panel -->
+<div id="grownups" class="overlay" hidden>
+  <div class="panel">
+    <h2>Grown-ups</h2>
+    <p class="hint">Choose the steps and their order. Ticks start fresh every day. Nothing leaves this iPad.<br>
+      選擇要顯示的步驟和順序。勾選每天自動重來。資料只存在這台 iPad。</p>
+    <div class="tabs2">
+      <button class="edtab" data-routine="morning">☀️ Morning</button>
+      <button class="edtab" data-routine="bedtime">🌙 Bedtime</button>
+    </div>
+    <ul id="editList"></ul>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="voiceChk"> 🔊 Read words aloud / 念出字</label>
+    </div>
+    <div class="row">
+      <button id="clearTodayBtn" class="pbtn">↺ Untick today / 清除今天勾選</button>
+      <button id="defaultsBtn" class="pbtn">Reset steps / 恢復預設步驟</button>
+    </div>
+    <p id="versionInfo" class="hint"></p>
+    <button id="grownClose" class="okbtn">✔ Done</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
